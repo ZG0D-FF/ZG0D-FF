@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>VLSI Module 3 · Analog CMOS Amplifiers &amp; 3D Lab (Razavi)</title>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(','\\)'], ['$','$']],
+    displayMath: [['\\[','\\]'], ['$$','$$']]
+  },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script id="MathJax-script" async src="assets/tex-svg.js"></script>
+<script>
+/* Loads Babylon.js from the first CDN that works, then calls cb */
+(function(){
+  var list = [
+    "https://cdn.babylonjs.com/babylon.js",
+    "https://cdn.jsdelivr.net/npm/babylonjs@7/babylon.js",
+    "https://unpkg.com/babylonjs@7/babylon.js"
+  ];
+  window.__bjLoad = function(cb){
+    var i = 0;
+    (function next(){
+      if (window.BABYLON){ cb(); return; }
+      if (i >= list.length){
+        document.querySelectorAll('canvas.gl').forEach(function(c){
+          var d = document.createElement('div');
+          d.className = 'glfail';
+          d.textContent = '3D view could not load. Open this file in a normal browser tab with an internet connection.';
+          c.replaceWith(d);
+        });
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = list[i++];
+      s.onload = function(){ if (window.BABYLON) cb(); else next(); };
+      s.onerror = next;
+      document.head.appendChild(s);
+    })();
+  };
+})();
+</script>
+<style>
+:root{
+  --bg:#fbfbfd; --card:#f5f5f7; --ink:#1d1d1f; --mute:#6e6e73; --line:#e5e5ea; --blue:#0071e3;
+  --green:#1c7c32; --green-bg:#ecfdf3; --red:#c81e1e; --red-bg:#fef2f2;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:108px}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;
+  font-size:17px; line-height:1.62; -webkit-font-smoothing:antialiased;
+}
+nav{
+  position:sticky; top:0; z-index:10; display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 14px;
+  background:rgba(251,251,253,.84); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);
+}
+.tabs{
+  display:inline-flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:3px;
+  border-radius:980px; background:#fff; border:1px solid var(--line); max-width:100%;
+}
+.tab-btn{
+  font:inherit; font-size:13px; font-weight:600; border:0; border-radius:980px;
+  padding:5px 14px; background:transparent; color:var(--mute); cursor:pointer;
+  white-space:nowrap; transition:background .2s,color .2s;
+}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.on{background:var(--blue); color:#fff}
+.nav-links{
+  display:flex; flex-wrap:nowrap; gap:6px; justify-content:flex-start;
+  overflow-x:auto; scrollbar-width:none; max-width:100%; padding:1px 2px;
+}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links[hidden]{display:none}
+.nav-links a{flex:none}
+.nav-links a:first-child{margin-left:auto}
+.nav-links a:last-child{margin-right:auto}
+nav a{
+  color:var(--mute); text-decoration:none; font-size:13px; font-weight:500; padding:4px 11px; border-radius:980px;
+  transition:background .2s,color .2s;
+}
+nav a:hover{background:var(--card); color:var(--ink)}
+.pane{display:none}
+.pane.active{display:block}
+main{max-width:780px; margin:0 auto; padding:0 22px 120px}
+header.hero{padding:88px 0 46px; text-align:center}
+.eyebrow{font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--mute)}
+h1{font-size:clamp(32px,5.6vw,52px); line-height:1.08; letter-spacing:-.03em; font-weight:700; margin:10px 0 16px}
+.hero p{color:var(--mute); margin:6px 0}
+.meta{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:22px 0 6px}
+.pill{background:var(--card); border-radius:980px; padding:6px 16px; font-size:14px; font-weight:500}
+section{padding-top:76px}
+.q-tag{
+  display:inline-block; font-size:12px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+  color:var(--blue); background:#eef6ff; padding:4px 12px; border-radius:980px; margin-bottom:10px;
+}
+h2{font-size:clamp(24px,3.8vw,32px); line-height:1.18; letter-spacing:-.022em; font-weight:680; margin:0 0 18px}
+h3.sub{font-size:19px; font-weight:650; margin:28px 0 10px; letter-spacing:-.01em}
+h4{font-size:15px; letter-spacing:.01em; margin:18px 0 6px; font-weight:650}
+p{margin:9px 0}
+p.lead{font-size:18px; color:var(--mute); margin-bottom:16px}
+ol,ul{padding-left:22px; margin:8px 0}
+li{margin:5px 0}
+table{border-collapse:collapse; width:100%; margin:16px 0; font-size:15.5px; background:#fff; border-radius:14px; overflow:hidden; border:1px solid var(--line)}
+th,td{text-align:left; padding:11px 14px; border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{background:var(--card); color:var(--mute); font-weight:600; font-size:12.5px; text-transform:uppercase; letter-spacing:.05em}
+a{color:var(--blue); text-decoration:none}
+a:hover{text-decoration:underline}
+.step{background:#fff; border:1px solid var(--line); border-radius:18px; padding:16px 20px; margin:14px 0}
+.step > b:first-child{display:block; font-size:15.5px; margin-bottom:6px; color:var(--ink)}
+.eq{background:var(--card); border-radius:16px; padding:14px 18px; margin:12px 0; font-size:17.5px; text-align:center; overflow-x:auto}
+.note{background:#eef6ff; border-left:3px solid var(--blue); border-radius:14px; padding:14px 18px; margin:16px 0; font-size:15px; color:var(--ink)}
+.warn{background:#fff8eb; border-left:3px solid #ff9f0a; border-radius:14px; padding:14px 18px; margin:16px 0; font-size:15px; color:#5c4316}
+.warn b{color:var(--ink)}
+.rule-box{background:#f0fdf4; border-left:3px solid #16a34a; border-radius:14px; padding:14px 18px; margin:18px 0; font-size:15.5px; color:#14532d}
+.flow{display:flex; flex-direction:column; align-items:center; gap:6px; background:var(--card); border-radius:20px; padding:20px; margin:16px 0}
+.flow-step{background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 18px; font-size:14.5px; font-weight:500; text-align:center; width:min(420px,100%)}
+.flow-arr{color:var(--blue); font-size:16px; font-weight:700; line-height:1}
+.two{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin:18px 0}
+.card{background:var(--card); border-radius:20px; padding:18px 20px}
+.card h4{margin-top:0}
+.stage-card{background:#fff; border:1px solid var(--line); border-radius:20px; padding:18px 22px; margin:12px 0; display:flex; align-items:flex-start; gap:14px}
+.stage-num{flex:none; width:34px; height:34px; border-radius:50%; background:var(--blue); color:#fff; font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center; margin-top:2px}
+.stage-num.todo{background:#d2d2d7; color:#1d1d1f}
+.badge{display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:2px 9px; border-radius:980px; margin-left:8px; vertical-align:middle}
+.badge.done{background:var(--green-bg); color:var(--green)}
+.badge.next{background:#eef6ff; color:var(--blue)}
+.badge.plan{background:var(--card); color:var(--mute)}
+.snap-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin:18px 0}
+figure.snap{background:var(--card); border-radius:18px; padding:14px; margin:18px 0; text-align:center}
+.snap-grid figure.snap{margin:0}
+figure.snap img{display:block; max-width:100%; max-height:360px; width:auto; height:auto; margin:0 auto; border-radius:12px; background:#fff; padding:8px; cursor:zoom-in; border:1px solid var(--line)}
+figure.snap figcaption{padding:10px 6px 2px; font-size:13px; color:var(--mute); line-height:1.45}
+
+/* Concept-check quiz */
+.quiz{background:var(--card); border-radius:22px; padding:20px 22px; margin:24px 0}
+.quiz-head{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--blue); margin-bottom:6px}
+.quiz-q{font-weight:650; font-size:16.5px; margin:0 0 12px}
+.opts{display:flex; flex-direction:column; gap:8px}
+.opt{
+  text-align:left; font:inherit; font-size:15px; padding:10px 14px; border-radius:12px;
+  border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer;
+  transition:border-color .15s, background .15s;
+}
+.opt:hover{border-color:var(--blue)}
+.opt.ok{background:var(--green-bg); border-color:#16a34a; color:#14532d; font-weight:600}
+.opt.bad{background:var(--red-bg); border-color:#dc2626; color:#7f1d1d}
+.fb{margin-top:12px; font-size:14.5px; padding:10px 14px; border-radius:12px; display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--green-bg); color:#14532d}
+.fb.bad{background:var(--red-bg); color:#7f1d1d}
+
+/* 3D card */
+.scene{margin-top:28px; background:var(--card); border-radius:28px; padding:22px 22px 20px}
+.scene-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:2px 6px 14px}
+.scene-head b{font-size:15px; font-weight:650}
+.scene-head span{font-size:12px; color:var(--mute); letter-spacing:.06em; text-transform:uppercase; font-weight:600}
+canvas.gl{width:100%; height:390px; display:block; border-radius:20px; touch-action:pan-y; outline:none; background:#f5f5f7}
+.ctl{display:flex; align-items:center; gap:14px; margin:16px 6px 0; font-size:14px; color:var(--mute); flex-wrap:wrap}
+.ctl label{min-width:190px}
+.ctl b{color:var(--ink); font-weight:600}
+input[type=range]{flex:1; min-width:140px; -webkit-appearance:none; appearance:none; height:4px; border-radius:4px; background:#d2d2d7; outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.08); cursor:pointer}
+input[type=range]::-moz-range-thumb{width:22px; height:22px; border:none; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); cursor:pointer}
+.seg{display:inline-flex; background:#e5e5ea; border-radius:10px; padding:2px; flex-wrap:wrap}
+.seg button{
+  border:0; background:transparent; font:inherit; font-size:13.5px; font-weight:500; color:var(--ink);
+  padding:6px 14px; border-radius:8px; cursor:pointer; transition:background .2s,box-shadow .2s;
+}
+.seg button.on{background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:16px 6px 0}
+.chip{display:inline-flex; align-items:center; gap:6px; background:#fff; border-radius:980px; padding:5px 14px; font-size:13px; color:var(--ink)}
+.fact{margin:16px 6px 0; font-size:14px; line-height:1.55; color:var(--mute)}
+.fact b{color:var(--ink); font-weight:600}
+.drag{font-size:12px; color:#a1a1a6; margin:10px 6px 0}
+code{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.9em; background:var(--card); padding:1px 6px; border-radius:6px}
+.glfail{background:#fff; border-radius:20px; padding:60px 24px; text-align:center; color:var(--mute); font-size:15px}
+#lb{position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.82); backdrop-filter:blur(8px); cursor:zoom-out}
+#lb.open{display:flex}
+#lb img{max-width:95vw; max-height:92vh; border-radius:14px; background:#fff; padding:10px}
+footer{text-align:center; color:var(--mute); font-size:14px; padding:64px 0 0}
+@media (max-width:560px){ canvas.gl{height:320px} .ctl label{min-width:100%} section{padding-top:58px} .tabs{flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto; scrollbar-width:none; border-radius:16px; width:100%} .tabs::-webkit-scrollbar{display:none} }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="tabs" role="tablist" aria-label="VLSI Module 3 sections">
+    <button class="tab-btn on" data-tab="roadmap" role="tab" aria-selected="true">Roadmap &amp; Razavi Plates</button>
+    <button class="tab-btn" data-tab="lesson1" role="tab" aria-selected="false">Lesson 1 · Small-Signal (g_m, r_o)</button>
+    <button class="tab-btn" data-tab="lesson2" role="tab" aria-selected="false">Lesson 2 · Common-Source</button>
+    <button class="tab-btn" data-tab="lesson3" role="tab" aria-selected="false">Lesson 3 · Active Loads</button>
+    <button class="tab-btn" data-tab="exambank" role="tab" aria-selected="false">Exam Notes &amp; PYQ Bridge</button>
+  </div>
+  <div class="nav-links" id="nav-roadmap">
+    <a href="#rm-mindset">Reasoning Mindset</a><a href="#rm-stages">5 Stages (3.1–3.12)</a><a href="#rm-gallery">10 Razavi Plates</a>
+  </div>
+  <div class="nav-links" id="nav-lesson1" hidden>
+    <a href="#l1-qpoint">Q-Point</a><a href="#l1-gmro">g_m &amp; r_o</a><a href="#l1-model">Small-Signal Model</a><a href="#l1-why">Physical Origin (Why?)</a><a href="#l1-sim">3D Lab</a><a href="#l1-q2">Quiz 1 &amp; 2</a>
+  </div>
+  <div class="nav-links" id="nav-lesson2" hidden>
+    <a href="#l2-ckt">CS Circuit</a><a href="#l2-phys">180° Inversion Chain</a><a href="#l2-gain">Gain Derivation</a><a href="#l2-props">Properties &amp; Numerical</a><a href="#l2-sim">3D Lab</a><a href="#l2-q3">Quiz 3</a>
+  </div>
+  <div class="nav-links" id="nav-lesson3" hidden>
+    <a href="#l3-prob">Why Resistors Fail</a><a href="#l3-active">PMOS Active Load</a><a href="#l3-types">Diode vs Current-Source</a><a href="#l3-comp">Compare &amp; Numerical</a><a href="#l3-sim">3D Lab</a><a href="#l3-q4">Quiz 4</a>
+  </div>
+  <div class="nav-links" id="nav-exambank" hidden>
+    <a href="#eb-formulas">Stage 1 Formula Card</a><a href="#eb-pyq">PYQ Cross-Map</a><a href="#eb-next">Up Next: Lesson 4</a>
+  </div>
+</nav>
+
+<main>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+  <a href="../notes.html" style="text-decoration:none;color:#0071e3;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:#f5f5f7;border:1px solid #d2d2d7;">🪐 Jarvis Hub</a>
+  <a href="vlsi-pyq-batch1.html" style="text-decoration:none;color:#0071e3;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(0,113,227,0.1);border:1px solid rgba(0,113,227,0.25);">🧩 VLSI PYQ 3D Lab</a>
+  <a href="VLSI.html" style="text-decoration:none;color:#bf5af2;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(191,90,242,0.1);border:1px solid rgba(191,90,242,0.25);">🔌 VLSI Design</a>
+  <a href="cadence_virtuoso_lab.html" style="text-decoration:none;color:#10b981;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);">🧪 Virtuoso CAD Lab</a>
+</div>
+
+<!-- =========================================================================
+     TAB 1: ROADMAP & 10 RAZAVI CIRCUIT PLATES
+     ========================================================================= -->
+<div id="pane-roadmap" class="pane active">
+
+<header class="hero">
+  <div class="eyebrow">Module 3 · Analog CMOS Integrated Circuits · Razavi Companion</div>
+  <h1>Analog CMOS<br>Physics First, Zero Rote</h1>
+  <div class="meta">
+    <span class="pill">Sections 3.1 – 3.12</span>
+    <span class="pill">5 Conceptual Stages</span>
+    <span class="pill">10 Razavi Plates Embedded</span>
+    <span class="pill">Interactive 3D Lab + Concept Checks</span>
+  </div>
+</header>
+
+<section id="rm-mindset">
+  <div class="q-tag">How We Learn Module 3</div>
+  <h2>Understand the physical mechanism, not 50 isolated formulas</h2>
+  <p class="lead">We are going to learn Module 3 by understanding the underlying mechanisms, not memorising 12 sections and 50 formulas. Razavi is a good reference for this approach because the important thing in analog CMOS is understanding what each transistor is physically doing inside a circuit.</p>
+
+  <div class="step"><b>Your target: reason through ANY unfamiliar amplifier</b>
+    <p>Reach a point where you can look at an unfamiliar amplifier and immediately answer:</p>
+    <ul>
+      <li>Which transistor controls the current?</li>
+      <li>What happens when the input voltage changes?</li>
+      <li>Where does the output voltage change come from?</li>
+      <li>Why does the circuit have gain?</li>
+      <li>Why is its input or output resistance high or low?</li>
+    </ul>
+    <p>Once these questions become natural, most of the later circuits become variations of familiar ideas.</p>
+  </div>
+
+  <div class="flow">
+    <div class="flow-step"><b>Physical idea</b> — What carriers and channels actually do</div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step"><b>Why it happens</b> — Causality before algebra</div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step"><b>Circuit behaviour</b> — Voltages, currents, polarity, impedance</div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step"><b>Essential equation</b> — Only the formulas that follow from physics</div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step"><b>Exam application</b> — Direct link to UEM PYQ numericals &amp; derivations</div>
+  </div>
+
+  <div class="rule-box"><b>Our learning rule:</b> Every equivalent-circuit element must have a physical explanation. If you cannot explain why a component exists, we haven't finished understanding that concept.</div>
+  <div class="warn"><b>Important distinction:</b> Mastering the foundation will let you understand much of the remaining module, but <b>differential pairs</b> and <b>current mirrors</b> introduce new circuit behaviour. We'll understand those separately rather than pretend everything follows automatically.</div>
+</section>
+
+<section id="rm-stages">
+  <div class="q-tag">Master Blueprint · 3.1 – 3.12</div>
+  <h2>Five conceptual stages of Module 3</h2>
+
+  <div class="stage-card">
+    <div class="stage-num">1</div>
+    <div>
+      <b>The transistor as an amplifier</b> <span class="badge done">Lessons 1–2 Complete</span>
+      <p>Small-signal model, \(g_m\), \(r_o\), bias Q-point, physical origin of equivalent elements, and Common-Source (CS) amplifier.</p>
+    </div>
+  </div>
+  <div class="stage-card">
+    <div class="stage-num">2</div>
+    <div>
+      <b>How we manipulate amplification</b> <span class="badge next">Lesson 3 Live · SF/CG Next</span>
+      <p>Active loads (diode-connected &amp; current-source), source follower (common-drain), common-gate, cascode, and Miller effect.</p>
+    </div>
+  </div>
+  <div class="stage-card">
+    <div class="stage-num todo">3</div>
+    <div>
+      <b>Two transistors working together</b> <span class="badge plan">Upcoming Batch</span>
+      <p>Differential pair, current steering, and common-mode signals (Razavi Fig. 4.12).</p>
+    </div>
+  </div>
+  <div class="stage-card">
+    <div class="stage-num todo">4</div>
+    <div>
+      <b>Making differential amplifiers practical</b> <span class="badge plan">Upcoming Batch</span>
+      <p>ICMR, CMRR, and current-mirror active loads (Razavi Fig. 5.22).</p>
+    </div>
+  </div>
+  <div class="stage-card">
+    <div class="stage-num todo">5</div>
+    <div>
+      <b>Generating and controlling currents</b> <span class="badge plan">Upcoming Batch</span>
+      <p>Basic, cascode, Widlar, and Wilson current mirrors, followed by PVT variations (Razavi Fig. 5.5(b), 5.13(a)).</p>
+    </div>
+  </div>
+</section>
+
+<section id="rm-gallery">
+  <div class="q-tag">Razavi Visual Reference Atlas</div>
+  <h2>All 10 Razavi Circuit Plates (Indexed by Stage)</h2>
+  <p class="lead">Click any schematic to open full-screen zoom. Stage 1 &amp; Stage 2 plates are also embedded inside Lessons 1–3; Stages 3–5 plates are staged here ready for upcoming batches.</p>
+
+  <h3 class="sub">Stage 1 · Foundation (Small-Signal &amp; CS Stage)</h3>
+  <div class="snap-grid">
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig2_37c_small_signal_model.png" alt="Razavi Fig 2.37c Low-frequency small-signal model" class="zoomable">
+      <figcaption><b>Fig. 2.37(c), p. 32</b> · Low-frequency small-signal model (Lesson 1)</figcaption>
+    </figure>
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig3_4a_cs_stage.png" alt="Razavi Fig 3.4a Common-source stage" class="zoomable">
+      <figcaption><b>Fig. 3.4(a), p. 48</b> · Resistive-load CS stage (Lesson 2)</figcaption>
+    </figure>
+  </div>
+
+  <h3 class="sub">Stage 2 · Active Loads, Source Follower &amp; Common-Gate</h3>
+  <div class="snap-grid">
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig3_13_18_cs_active_loads.png" alt="Razavi Fig 3.13 diode-connected load and Fig 3.18 PMOS current-source load" class="zoomable">
+      <figcaption><b>Fig. 3.13 &amp; 3.18</b> · Diode-connected &amp; PMOS current-source loads (Lesson 3)</figcaption>
+    </figure>
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig3_34a_source_follower.png" alt="Razavi Fig 3.34a Source follower" class="zoomable">
+      <figcaption><b>Fig. 3.34(a), p. 68</b> · Source follower / common-drain (Lesson 4 next)</figcaption>
+    </figure>
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig3_48a_common_gate.png" alt="Razavi Fig 3.48a Common-gate stage" class="zoomable">
+      <figcaption><b>Fig. 3.48(a), p. 75</b> · Common-gate stage (Stage 2 upcoming)</figcaption>
+    </figure>
+  </div>
+
+  <h3 class="sub">Stages 3 &amp; 4 · Differential Pairs</h3>
+  <div class="snap-grid">
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig4_12_diff_pair.png" alt="Razavi Fig 4.12 Basic MOS differential pair" class="zoomable">
+      <figcaption><b>Fig. 4.12, p. 107</b> · Basic MOS differential pair (Stage 3)</figcaption>
+    </figure>
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig5_22_diff_pair_cm_load.png" alt="Razavi Fig 5.22 Differential pair with current-mirror load" class="zoomable">
+      <figcaption><b>Fig. 5.22, p. 147</b> · Diff pair with current-mirror load (Stage 4)</figcaption>
+    </figure>
+  </div>
+
+  <h3 class="sub">Stage 5 · Current Mirrors</h3>
+  <div class="snap-grid">
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig5_5b_basic_current_mirror.png" alt="Razavi Fig 5.5b Basic current mirror" class="zoomable">
+      <figcaption><b>Fig. 5.5(b), p. 136</b> · Basic current mirror (Stage 5)</figcaption>
+    </figure>
+    <figure class="snap">
+      <img src="assets/razavi/razavi_fig5_13a_cascode_mirror.png" alt="Razavi Fig 5.13a Cascode current mirror" class="zoomable">
+      <figcaption><b>Fig. 5.13(a), p. 141</b> · Cascode current mirror (Stage 5)</figcaption>
+    </figure>
+    <figure class="snap">
+      <img src="assets/razavi/razavi_widlar_wilson_mirrors.png" alt="Widlar and Wilson current mirrors" class="zoomable">
+      <figcaption><b>Widlar &amp; Wilson</b> · Degenerated &amp; feedback current mirrors (Stage 5)</figcaption>
+    </figure>
+  </div>
+</section>
+
+<footer>Module 3 Roadmap · Switch to Lesson 1 tab to start the small-signal physics foundation</footer>
+</div><!-- /pane-roadmap -->
+
+<!-- =========================================================================
+     TAB 2: LESSON 1 · SMALL-SIGNAL MODEL, g_m, r_o & PHYSICAL ORIGIN
+     ========================================================================= -->
+<div id="pane-lesson1" class="pane">
+
+<header class="hero">
+  <div class="eyebrow">Stage 1 · Foundation · Lesson 1</div>
+  <h1>What Exactly Are We Amplifying?<br>\(g_m\), \(r_o\) &amp; Small-Signal Physics</h1>
+  <div class="meta">
+    <span class="pill">DC Q-Point</span>
+    <span class="pill">Transconductance \(g_m\)</span>
+    <span class="pill">Output Resistance \(r_o\)</span>
+    <span class="pill">Razavi Fig. 2.37(c)</span>
+  </div>
+</header>
+
+<section id="l1-qpoint">
+  <div class="q-tag">Lesson 1 · Part 1</div>
+  <h2>1. The DC operating point (Q-point)</h2>
+  <p class="lead">A MOSFET is not automatically an amplifier just because we connect a voltage source to its gate. We first need to establish a DC operating point, and then use a small changing signal around that operating point.</p>
+
+  <p>Imagine an NMOS transistor already switched ON and operating in saturation. We establish:</p>
+  <ul>
+    <li>A fixed gate-source voltage \(V_{GS}\).</li>
+    <li>A fixed drain-source voltage \(V_{DS}\).</li>
+    <li>A corresponding drain current \(I_D\).</li>
+  </ul>
+  <p>This is the transistor's resting condition, called the <b>Q-point</b> (quiescent operating point). Now suppose we slightly increase the input voltage. The gate voltage changes a little. The channel becomes slightly stronger. More drain current flows. This changing current is what we use to create an output signal.</p>
+
+  <div class="flow">
+    <div class="flow-step">Small change in gate voltage · <b>\(\Delta V_{GS}\)</b></div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step">Change in drain current · <b>\(\Delta I_D\)</b></div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step">Change in output voltage · <b>\(\Delta V_{out}\)</b></div>
+  </div>
+  <div class="note"><b>The fundamental idea:</b> This three-step chain is the entire starting point of analog amplification.</div>
+</section>
+
+<section id="l1-gmro">
+  <div class="q-tag">Lesson 1 · Part 2</div>
+  <h2>2. Meet the two important parameters: \(g_m\) and \(r_o\)</h2>
+  <p>These describe two different behaviours of the same transistor.</p>
+
+  <div class="step"><b>A. Transconductance (\(g_m\))</b>
+    <p>Think of this question: <em>How effectively can the gate voltage control the drain current?</em> That is transconductance:</p>
+    <div class="eq">\[ g_m = \frac{\partial I_D}{\partial V_{GS}} \]</div>
+    <p>It tells us how much drain current changes for a small change in gate-source voltage. For an NMOS in saturation:</p>
+    <div class="eq">\[ \boxed{ g_m = \mu_n C_{ox}\frac{W}{L}(V_{GS}-V_T) } \]</div>
+    <p>Other useful forms (where \(V_{OV} = V_{GS} - V_T\) is the overdrive voltage):</p>
+    <div class="eq">\[ g_m = \sqrt{2\mu_n C_{ox}\frac{W}{L}I_D} \qquad \text{and} \qquad \boxed{ g_m = \frac{2I_D}{V_{OV}} } \]</div>
+    <p>Higher \(g_m\) means stronger gate control over drain current.</p>
+  </div>
+
+  <div class="step"><b>B. Output resistance (\(r_o\))</b>
+    <p>Now consider a different question: <em>Suppose we keep the gate voltage fixed but increase the drain-source voltage. Will the drain current remain perfectly constant?</em></p>
+    <p>In an ideal saturation-region MOSFET, yes. In a real MOSFET, <b>no</b>. Why? Because of <b>channel-length modulation</b>. As \(V_{DS}\) increases, the pinch-off region expands and the effective channel becomes shorter. The drain current therefore increases slightly.</p>
+    <p>Consequently, the transistor has finite output resistance:</p>
+    <div class="eq">\[ r_o = \frac{\partial V_{DS}}{\partial I_D} \qquad \Longrightarrow \qquad \boxed{ r_o \approx \frac{1}{\lambda I_D} } \]</div>
+    <p>Higher \(r_o\) means the drain current is less sensitive to changes in drain voltage.</p>
+  </div>
+</section>
+
+<section id="l1-model">
+  <div class="q-tag">Lesson 1 · Part 3</div>
+  <h2>3. Now combine both: the small-signal model</h2>
+  <p>Here is the actual reason we study \(g_m\) and \(r_o\). The MOSFET is nonlinear. Its current does not change in a perfectly linear manner over a large voltage range. But around a fixed Q-point, sufficiently small changes can be approximated linearly.</p>
+
+  <figure class="snap">
+    <img src="assets/razavi/razavi_fig2_37c_small_signal_model.png" alt="Razavi Fig 2.37(c) Low-frequency small-signal model of MOSFET" class="zoomable">
+    <figcaption><b>Razavi, Fig. 2.37(c), p. 32</b> · Low-frequency small-signal model: open gate, dependent current source \(g_m v_{gs}\), and parallel output resistance \(r_o\) (click to zoom).</figcaption>
+  </figure>
+
+  <p>We replace the transistor with an equivalent circuit containing:</p>
+  <ul>
+    <li><b>Open gate:</b> At low frequency, gate current is approximately zero. Hence, infinite input resistance.</li>
+    <li><b>Controlled current source (\(g_m v_{gs}\)):</b> Represents gate control over drain current.</li>
+    <li><b>Resistance (\(r_o\)):</b> In parallel with the controlled current source, representing channel-length modulation.</li>
+  </ul>
+  <p>Ignoring body effect for now, the small-signal drain current is:</p>
+  <div class="eq">\[ \boxed{ i_d = g_m v_{gs} + \frac{v_{ds}}{r_o} } \]</div>
+  <div class="note"><b>Two separate effects:</b> \(g_m v_{gs}\) represents current change caused by the input. \(v_{ds}/r_o\) represents current change caused by the output voltage itself.</div>
+
+  <div class="step"><b>Why should you care about both? (Module preview numerical)</b>
+    <p>Almost every amplifier in this module uses these two parameters. For example, your notes give a CS amplifier with \(g_m = 4\,\text{mS}\), \(r_o = 80\,\text{k}\Omega\), and a drain resistor \(R_D = 20\,\text{k}\Omega\):</p>
+    <div class="eq">\[ R_{\text{effective}} = R_D \parallel r_o = \frac{20\times 80}{20+80} = \boxed{16\,\text{k}\Omega} \]</div>
+    <div class="eq">\[ A_v = -g_m R_{\text{effective}} = -(0.004)(16000) = \boxed{-64} \]</div>
+    <p>That minus sign means the output moves in the opposite direction to the input. <b>Transconductance converts input voltage changes into current changes. Output resistance and external load convert those current changes into output voltage changes.</b></p>
+  </div>
+</section>
+
+<section id="l1-why">
+  <div class="q-tag">Deep Physical Intuition · Why These Exact Elements?</div>
+  <h2>Why does the physical MOSFET become \(g_m v_{gs} \parallel r_o\)?</h2>
+  <p class="lead">Don't memorise what symbols appear in the small-signal model. Connect each circuit element directly to carrier physics inside the silicon.</p>
+
+  <div class="step"><b>1. Why do we replace the MOSFET with an equivalent circuit?</b>
+    <p>Remember what a MOSFET physically does: <b>Gate</b> controls the channel, <b>Drain</b> collects carriers flowing through the channel, <b>Source</b> supplies carriers to the channel. In saturation, the transistor behaves approximately like a controlled current source—but there are <b>TWO</b> different ways its drain current can change:</p>
+    <ul>
+      <li><b>Effect 1 — Gate voltage changes:</b> Increasing \(V_{GS}\) strengthens the inversion channel. More carriers can flow, so \(I_D\) increases: \(\boxed{i_d = g_m v_{gs}}\).</li>
+      <li><b>Effect 2 — Drain voltage changes:</b> Increasing \(V_{DS}\) expands the pinch-off region towards the source. Effective channel length decreases slightly, so \(I_D\) increases slightly: \(\boxed{i_d = \dfrac{v_{ds}}{r_o}}\).</li>
+    </ul>
+  </div>
+
+  <figure class="snap">
+    <img src="assets/pinch_off.png" alt="MOSFET pinch-off expansion causing channel-length modulation" class="zoomable">
+    <figcaption>Local physics reference · Pinch-off expansion towards the source as \(V_{DS}\) increases shortens \(L_{\text{effective}}\), creating the finite slope modeled by \(r_o\).</figcaption>
+  </figure>
+
+  <div class="step"><b>2. Why is there a \(g_m v_{gs}\) current source?</b>
+    <p>Suppose the gate voltage increases by a tiny amount \(\Delta V_{GS} = 10\,\text{mV}\) with \(g_m = 2\,\text{mS}\). Then the resulting change in drain current is:</p>
+    <div class="eq">\[ \Delta I_D = g_m \Delta V_{GS} = 2\,\text{mS}\times 10\,\text{mV} = \boxed{20\,\mu\text{A}} \]</div>
+    <p><b>Why a current source symbol instead of a voltage source?</b> Because the MOSFET's gate controls the output <em>current</em>, not the output voltage directly. It is a voltage-controlled current device. The diamond-shaped current source is a dependent current source whose current depends on \(v_{gs}\).</p>
+  </div>
+
+  <div class="step"><b>3. Why is there an \(r_o\) resistor?</b>
+    <p>Imagine the gate voltage is held constant. Ideally, increasing \(V_{DS}\) should not change the saturation current. But in a real transistor:</p>
+    <div class="eq">\[ V_{DS}\uparrow \;\Longrightarrow\; L_{\text{effective}}\downarrow \;\Longrightarrow\; I_D\uparrow \]</div>
+    <p>Think about an actual resistor (\(I = V/R\)): a resistor allows current to change when its voltage changes. The MOSFET's \(r_o \approx \frac{1}{\lambda I_D}\) represents this small change in drain current caused by a change in drain-source voltage.</p>
+    <div class="note"><b>Important distinction:</b> The transistor behaves approximately as a current source in saturation. Channel-length modulation makes that current source imperfect. <b>\(r_o\) represents the imperfection.</b> If channel-length modulation were absent (\(\lambda = 0\)), then \(r_o = \infty\) — an ideal current source has infinite output resistance.</div>
+  </div>
+
+  <div class="step"><b>4. Why are they connected in parallel?</b>
+    <p>Because <b>BOTH effects happen simultaneously</b>. If the gate voltage changes, drain current changes. If the drain voltage changes, drain current also changes. Their currents add at the drain terminal:</p>
+    <div class="eq">\[ \boxed{ i_d = g_m v_{gs} + \frac{v_{ds}}{r_o} } \]</div>
+    <p>And the gate is open because the insulated MOS gate draws approximately zero current at low frequencies. We haven't physically changed the MOSFET—we created a simpler linearised mathematical model valid for small changes around the DC Q-point.</p>
+  </div>
+
+  <div class="step"><b>5. Bridge to Common-Source amplification</b>
+    <p>Connect the source to ground, apply input to the gate, and connect drain to \(V_{DD}\) through \(R_D\). When input rises: Gate voltage rises \(\to g_m v_{gs}\) increases drain current \(\to\) more current flows through \(R_D \to\) voltage drop across \(R_D\) rises. Since \(V_{out} = V_{DD} - I_D R_D\), \(I_D\uparrow \Rightarrow V_{out}\downarrow\). That produces 180° inversion and small-signal gain \(A_v = -g_m(R_D \parallel r_o)\).</p>
+  </div>
+
+  <div class="scene" id="l1-sim">
+    <div class="scene-head"><b>Small-Signal Parallel Current Decomposition: \(i_d = g_m v_{gs} + v_{ds}/r_o\)</b><span>3D · Babylon.js</span></div>
+    <canvas id="m3_s1" class="gl"></canvas>
+    <div class="ctl">
+      <label>Gate signal \(v_{gs}\) (\(g_m=2\,\text{mS}\)) <b id="m3_s1-vg">10 mV</b></label>
+      <input type="range" id="m3_s1-vgi" min="0" max="30" step="1" value="10">
+    </div>
+    <div class="ctl">
+      <label>Drain variation \(v_{ds}\) <b id="m3_s1-vd">0.50 V</b></label>
+      <input type="range" id="m3_s1-vdi" min="0" max="2.0" step="0.1" value="0.5">
+    </div>
+    <div class="ctl">
+      <label>Channel-length modulation</label>
+      <div class="seg"><button id="m3_s1-clm1" class="on">Real · r_o = 50 kΩ (λ &gt; 0)</button><button id="m3_s1-clm0">Ideal · r_o = ∞ (λ = 0)</button></div>
+    </div>
+    <div class="chips">
+      <span class="chip">Gate branch \(g_m v_{gs}\) · <b id="m3_s1-ig">20.0 µA</b></span>
+      <span class="chip">CLM branch \(v_{ds}/r_o\) · <b id="m3_s1-ir">10.0 µA</b></span>
+      <span class="chip">Total \(i_d\) · <b id="m3_s1-it">30.0 µA</b></span>
+    </div>
+    <p class="fact"><b>What you're seeing.</b> Left: insulated open Gate (0 µA current). Center blue column: dependent source \(g_m v_{gs}\) driven by input voltage. Right amber column: parallel \(r_o\) imperfection branch carrying \(v_{ds}/r_o\). Both streams sum into the Drain node. Toggle \(\lambda=0\) to cut the \(r_o\) leakage path completely (\(r_o \to \infty\)).</p>
+    <p class="drag">Drag to rotate</p>
+  </div>
+</section>
+
+<section id="l1-q2">
+  <div class="q-tag">Interactive Concept Checks · Lesson 1</div>
+  <h2>Test your physical intuition</h2>
+
+  <div class="quiz" data-ans="1" data-ok="Correct! Increasing V_GS increases overdrive voltage, strengthening the inversion channel and increasing drain current. This is the physical meaning of g_m." data-bad="Re-check Effect 1: higher V_GS strengthens the inversion layer in saturation, so drain current increases (ΔI_D = g_m ΔV_GS).">
+    <div class="quiz-head">Question 1 · Transconductance Physics</div>
+    <p class="quiz-q">An NMOS is operating in saturation. Its gate voltage is increased slightly while keeping the drain voltage approximately constant. What happens?</p>
+    <div class="opts">
+      <button class="opt" data-i="0">The drain current decreases.</button>
+      <button class="opt" data-i="1">The drain current increases because the channel becomes stronger.</button>
+      <button class="opt" data-i="2">The drain current remains exactly constant.</button>
+      <button class="opt" data-i="3">The output resistance becomes zero.</button>
+    </div>
+    <div class="fb"></div>
+  </div>
+
+  <div class="quiz" data-ans="1" data-ok="Correct! No channel-length modulation (λ → 0) means no drain-current change due to V_DS. Hence r_o = 1/(λ I_D) → ∞." data-bad="Think about r_o ≈ 1/(λ I_D): if channel-length modulation vanishes (λ → 0), current stops depending on V_DS, so resistance becomes infinite.">
+    <div class="quiz-head">Question 2 · Output Resistance Physics</div>
+    <p class="quiz-q">Suppose channel-length modulation becomes negligible in a MOSFET operating in saturation. What happens to its small-signal output resistance?</p>
+    <div class="opts">
+      <button class="opt" data-i="0">It becomes zero.</button>
+      <button class="opt" data-i="1">It approaches infinity.</button>
+      <button class="opt" data-i="2">It becomes equal to \(1/g_m\).</button>
+      <button class="opt" data-i="3">It stops controlling drain current through the gate.</button>
+    </div>
+    <div class="fb"></div>
+  </div>
+</section>
+
+<footer>Lesson 1 complete · Switch to Lesson 2 tab for the Common-Source Amplifier</footer>
+</div><!-- /pane-lesson1 -->
+
+<!-- =========================================================================
+     TAB 3: LESSON 2 · COMMON-SOURCE (CS) AMPLIFIER
+     ========================================================================= -->
+<div id="pane-lesson2" class="pane">
+
+<header class="hero">
+  <div class="eyebrow">Stage 1 · Foundation · Lesson 2</div>
+  <h1>Common-Source (CS)<br>Amplifier</h1>
+  <div class="meta">
+    <span class="pill">180° Phase Inversion</span>
+    <span class="pill">\(A_v = -g_m(R_D \parallel r_o)\)</span>
+    <span class="pill">Razavi Fig. 3.4(a), p. 48</span>
+  </div>
+</header>
+
+<section id="l2-ckt">
+  <div class="q-tag">Lesson 2 · Circuit Topology</div>
+  <h2>1. First understand the circuit</h2>
+  <p class="lead">Now we know \(g_m\) (gate control over drain current) and \(r_o\) (drain-voltage sensitivity). How do we turn that changing drain current into an amplified voltage? That's exactly what the common-source amplifier does.</p>
+
+  <figure class="snap">
+    <img src="assets/razavi/razavi_fig3_4a_cs_stage.png" alt="Razavi Fig 3.4(a) Common-Source amplifier stage" class="zoomable">
+    <figcaption><b>Razavi, Fig. 3.4(a), p. 48</b> · Common-source stage with resistive load \(R_D\) (click to enlarge).</figcaption>
+  </figure>
+
+  <p>Notice the connections:</p>
+  <ul>
+    <li><b>Gate</b> receives input \(V_{in}\).</li>
+    <li><b>Source</b> is grounded.</li>
+    <li><b>Drain</b> connects to \(V_{DD}\) through \(R_D\).</li>
+    <li><b>Output</b> is taken from the drain.</li>
+  </ul>
+  <p><b>Why is the source grounded?</b> Because it provides a fixed reference voltage. Therefore \(V_{GS} = V_{in}\) (for both DC and small-signal input, with source grounded).</p>
+</section>
+
+<section id="l2-phys">
+  <div class="q-tag">Lesson 2 · Physical Mechanism</div>
+  <h2>2. How does amplification physically happen?</h2>
+  <p>Imagine the transistor is already ON and operating in saturation. Let's increase the input voltage slightly and follow the physical chain:</p>
+
+  <div class="flow">
+    <div class="flow-step"><b>1. Gate voltage increases</b> · \(V_{GS} \uparrow\)</div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step"><b>2. Drain current increases</b> · \(I_D \uparrow\)</div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step"><b>3. Voltage drop across \(R_D\) increases</b> · \(I_D R_D \uparrow\)</div>
+    <div class="flow-arr">↓</div>
+    <div class="flow-step"><b>4. Output voltage decreases</b> · \(V_{out} = V_{DD} - I_D R_D\)</div>
+  </div>
+
+  <p>This is the key! The input increases, but the output decreases. Therefore, the output is inverted:</p>
+  <div class="eq">\[ \boxed{\text{Phase difference} = 180^\circ} \]</div>
+
+  <div class="step"><b>Where does the amplification come from?</b>
+    <p>Suppose a tiny input change produces a drain-current change of \(0.1\,\text{mA}\), and let \(R_D = 10\,\text{k}\Omega\). The resulting output voltage change is:</p>
+    <div class="eq">\[ \Delta V_{out} = -\Delta I_D R_D = -(0.1\,\text{mA})(10\,\text{k}\Omega) = \boxed{-1\,\text{V}} \]</div>
+    <p>A small current change has created a much larger voltage change! <b>The resistor converts the transistor's current variation into a voltage variation.</b> That's the amplification mechanism.</p>
+  </div>
+</section>
+
+<section id="l2-gain">
+  <div class="q-tag">Lesson 2 · Small-Signal Derivation</div>
+  <h2>3. Now derive the voltage gain</h2>
+  <p>In the small-signal model of the CS amplifier:</p>
+  <ul>
+    <li>\(V_{DD}\) becomes <b>AC ground</b> because its DC value does not change.</li>
+    <li>Source is already grounded, so \(v_{gs} = v_{in}\).</li>
+    <li>Both \(R_D\) and \(r_o\) connect from the output node to AC ground.</li>
+  </ul>
+  <p>So the effective resistance is \(R_{\text{effective}} = R_D \parallel r_o\). <b>Why parallel?</b> Both resistances connect between the same two small-signal nodes: output and ground.</p>
+
+  <p>Using KCL at the output node:</p>
+  <div class="eq">\[ \frac{v_{out}}{R_D} + \frac{v_{out}}{r_o} + g_m v_{in} = 0 \]</div>
+  <p>Rearranging:</p>
+  <div class="eq">\[ v_{out}\left(\frac{1}{R_D} + \frac{1}{r_o}\right) = -g_m v_{in} \]</div>
+  <p>Therefore:</p>
+  <div class="eq">\[ \boxed{ A_v = \frac{v_{out}}{v_{in}} = -g_m(R_D \parallel r_o) } \]</div>
+  <p>If we neglect channel-length modulation (\(r_o \to \infty\)):</p>
+  <div class="eq">\[ \boxed{ A_v \approx -g_m R_D } \]</div>
+  <div class="note">This is the most important CS amplifier formula.</div>
+</section>
+
+<section id="l2-props">
+  <div class="q-tag">Lesson 2 · Summary &amp; Worked Numerical</div>
+  <h2>4. Three properties to remember &amp; module numerical</h2>
+
+  <table>
+    <thead><tr><th>Property</th><th>Common-source amplifier</th></tr></thead>
+    <tbody>
+      <tr><td><b>Voltage gain</b></td><td>Negative, usually large: \(-g_m(R_D \parallel r_o)\)</td></tr>
+      <tr><td><b>Input resistance</b></td><td>Very high, ideally infinite (insulated gate draws \(\approx 0\) current)</td></tr>
+      <tr><td><b>Output resistance</b></td><td>\(R_D \parallel r_o\)</td></tr>
+    </tbody>
+  </table>
+  <p><b>Why is input resistance high?</b> The input is applied to the insulated gate, which draws approximately zero current.<br>
+  <b>Why does \(r_o\) reduce gain?</b> It is in parallel with \(R_D\), reducing the effective load resistance.</p>
+
+  <div class="step"><b>5. Numerical example from your module</b>
+    <p>Given: \(g_m = 4\,\text{mS}\), \(r_o = 80\,\text{k}\Omega\), \(R_D = 20\,\text{k}\Omega\).</p>
+    <p>First calculate parallel resistance:</p>
+    <div class="eq">\[ R_D \parallel r_o = \frac{20\times 80}{20+80} = 16\,\text{k}\Omega \]</div>
+    <p>Then:</p>
+    <div class="eq">\[ A_v = -(4\,\text{mS})(16\,\text{k}\Omega) = \boxed{-64} \]</div>
+    <p><b>Meaning:</b> A small input signal of \(10\,\text{mV}\) produces approximately \(640\,\text{mV}\) output signal in the opposite direction, provided the small-signal approximation remains valid.</p>
+  </div>
+
+  <div class="scene" id="l2-sim">
+    <div class="scene-head"><b>Common-Source 180° Inversion &amp; Gain Lab: \(A_v = -g_m(R_D \parallel r_o)\)</b><span>3D · Babylon.js</span></div>
+    <canvas id="m3_s2" class="gl"></canvas>
+    <div class="ctl">
+      <label>Drain resistor \(R_D\) (\(g_m=4\,\text{mS}\)) <b id="m3_s2-rd">20 kΩ</b></label>
+      <input type="range" id="m3_s2-rdi" min="5" max="50" step="1" value="20">
+    </div>
+    <div class="ctl">
+      <label>Transistor \(r_o\) <b id="m3_s2-ro">80 kΩ</b></label>
+      <input type="range" id="m3_s2-roi" min="20" max="200" step="5" value="80">
+    </div>
+    <div class="chips">
+      <span class="chip">Effective load \(R_D \parallel r_o\) · <b id="m3_s2-re">16.0 kΩ</b></span>
+      <span class="chip">Voltage gain \(A_v\) · <b id="m3_s2-av">−64.0 V/V</b></span>
+      <span class="chip">For \(10\,\text{mV}\) in · <b id="m3_s2-vo">−640 mV out (180°)</b></span>
+    </div>
+    <p class="fact"><b>What you're seeing.</b> Left blue wave = small gate input \(v_{in}(t)\). Right red wave = drain output \(v_{out}(t) = A_v v_{in}(t)\). Watch the crests of \(v_{in}\) align exactly with troughs of \(v_{out}\) (180° inversion), and notice how lowering \(r_o\) shunts \(R_D\) and shrinks output amplitude.</p>
+    <p class="drag">Drag to rotate</p>
+  </div>
+</section>
+
+<section id="l2-q3">
+  <div class="q-tag">Interactive Concept Check · Lesson 2</div>
+  <div class="quiz" data-ans="0" data-ok="Correct! Higher V_in increases I_D, causing a larger voltage drop I_D R_D across R_D, which pulls V_out = V_DD − I_D R_D downward. That is the physical reason for 180° phase inversion." data-bad="Trace V_out = V_DD − I_D R_D: when V_in rises, I_D rises, so the drop I_D R_D increases and V_out falls.">
+    <div class="quiz-head">Question 3 · Common-Source Phase Inversion</div>
+    <p class="quiz-q">In a common-source amplifier, the input voltage increases slightly. Why does the output voltage decrease?</p>
+    <div class="opts">
+      <button class="opt" data-i="0">Drain current increases, causing a larger voltage drop across \(R_D\).</button>
+      <button class="opt" data-i="1">The gate starts drawing more current.</button>
+      <button class="opt" data-i="2">The transistor's output resistance becomes zero.</button>
+      <button class="opt" data-i="3">The supply voltage \(V_{DD}\) decreases.</button>
+    </div>
+    <div class="fb"></div>
+  </div>
+</section>
+
+<footer>Lesson 2 complete · Switch to Lesson 3 tab for Active Loads in CMOS</footer>
+</div><!-- /pane-lesson2 -->
+
+<!-- =========================================================================
+     TAB 4: LESSON 3 · ACTIVE LOADS IN CMOS AMPLIFIERS
+     ========================================================================= -->
+<div id="pane-lesson3" class="pane">
+
+<header class="hero">
+  <div class="eyebrow">Stage 2 · Manipulating Amplification · Lesson 3</div>
+  <h1>Active Loads in<br>CMOS Amplifiers</h1>
+  <div class="meta">
+    <span class="pill">Diode-Connected Load (\(\approx 1/g_m\))</span>
+    <span class="pill">PMOS Current-Source Load (\(\approx r_{op}\))</span>
+    <span class="pill">Razavi Fig. 3.13 &amp; 3.18</span>
+  </div>
+</header>
+
+<section id="l3-prob">
+  <div class="q-tag">Lesson 3 · Motivation</div>
+  <h2>1. Why ordinary resistors become a problem in VLSI</h2>
+  <p class="lead">If a resistor can already produce voltage gain, why do chip designers bother replacing it with another MOSFET? We want a very large voltage gain without wasting silicon area or losing too much output headroom across a resistor.</p>
+
+  <p>Recall our CS amplifier gain: \(A_v = -g_m(R_D \parallel r_o)\). With \(g_m = 4\,\text{mS}\) and \(R_D = 20\,\text{k}\Omega\) (ignoring \(r_o\)), \(A_v = -80\). If we want a gain of \(-400\), we need:</p>
+  <div class="eq">\[ R_D = \frac{400}{0.004} = 100\,\text{k}\Omega \]</div>
+  <p>Building a \(100\,\text{k}\Omega\) resistor inside an integrated circuit creates three severe problems:</p>
+  <div class="step"><b>Problem 1: Area</b>
+    <p>A large resistance generally requires a long or narrow resistive structure. Large resistors consume valuable chip area.</p>
+  </div>
+  <div class="step"><b>Problem 2: DC voltage drop</b>
+    <p>Remember \(V_R = I_D R_D\). If we increase \(R_D\), the DC voltage drop increases. Since \(V_{out} = V_{DD} - I_D R_D\), the output voltage gets pushed down, leaving less room for the output signal to swing.</p>
+  </div>
+  <div class="step"><b>Problem 3: Resistance control</b>
+    <p>Integrated resistors can vary considerably with manufacturing process variations. Their values aren't always as predictable as we'd like.</p>
+  </div>
+</section>
+
+<section id="l3-active">
+  <div class="q-tag">Lesson 3 · Core Principle</div>
+  <h2>2. What exactly is an active load?</h2>
+  <p>An <b>active load</b> is simply a transistor used in place of an ordinary load resistor:</p>
+  <ul>
+    <li><b>Bottom NMOS (\(M_1\)):</b> The amplifying transistor — controls the signal current.</li>
+    <li><b>Top PMOS (\(M_2\)):</b> The load transistor — supplies the DC current needed by the circuit.</li>
+    <li><b>Output (\(V_{out}\)):</b> The connection between their drains.</li>
+  </ul>
+
+  <div class="note"><b>The clever part:</b> The PMOS can supply a nearly constant DC current while presenting a <b>large resistance to small changes in output voltage</b>. These are two different properties—don't confuse DC drop with small-signal resistance!</div>
+
+  <p><b>Why does this produce high gain?</b> The amplifying NMOS has output resistance \(r_{on}\), and the PMOS load has output resistance \(r_{op}\). Both connect between the output node and AC ground:</p>
+  <div class="eq">\[ R_{\text{effective}} = r_{on} \parallel r_{op} \qquad \Longrightarrow \qquad \boxed{ A_v = -g_{m,n}(r_{on} \parallel r_{op}) } \]</div>
+  <p>We obtain a large effective load resistance using a compact MOSFET without physically creating an enormous resistor.</p>
+</section>
+
+<section id="l3-types">
+  <div class="q-tag">Lesson 3 · Two Fundamental Active Loads</div>
+  <h2>3. Diode-connected load vs Current-source load</h2>
+
+  <figure class="snap">
+    <img src="assets/razavi/razavi_fig3_13_18_cs_active_loads.png" alt="Razavi Fig 3.13 diode-connected load and Fig 3.18 PMOS current-source load" class="zoomable">
+    <figcaption><b>Razavi, Fig. 3.13 (p. 54) &amp; Fig. 3.18 (p. 58)</b> · Top: CS stage with diode-connected load (\(R_{load} \approx 1/g_m\)). Bottom: CS stage with PMOS current-source load (\(R_{load} = r_{op}\)). Click to enlarge.</figcaption>
+  </figure>
+
+  <div class="two">
+    <div class="card">
+      <h4>A. Diode-connected MOSFET (Fig. 3.13)</h4>
+      <p><b>Gate and drain are connected together.</b> It behaves somewhat like a diode because current depends on the voltage across the shorted gate-drain terminal and source (though it is still a MOSFET, not a PN diode).</p>
+      <p>Since \(V_{DS} = V_{GS}\), for an ON NMOS:</p>
+      <div class="eq">\[ V_{DS} = V_{GS} &gt; V_{GS} - V_T \]</div>
+      <p>So it always satisfies saturation. Its small-signal resistance (neglecting body effect &amp; CLM) is:</p>
+      <div class="eq">\[ \boxed{ R_{\text{load}} \approx \frac{1}{g_m} } \]</div>
+      <p><b>Important:</b> This is a <b>relatively LOW resistance</b>, not for maximum gain. Used for simple biasing, predictable \(I\)–\(V\) conversion, current mirrors, and compact moderate-gain loads.</p>
+    </div>
+    <div class="card">
+      <h4>B. Current-source PMOS load (Fig. 3.18)</h4>
+      <p>The PMOS gate is tied to a fixed bias voltage \(V_b\). Its source is at \(V_{DD}\), so:</p>
+      <div class="eq">\[ V_{SG} = V_{DD} - V_b \]</div>
+      <p>Operating in saturation, it supplies a nearly constant DC current while exhibiting large small-signal output resistance due to CLM:</p>
+      <div class="eq">\[ r_{op} \approx \frac{1}{\lambda_p I_D} \]</div>
+      <p>This gives high effective load resistance and high voltage gain:</p>
+      <div class="eq">\[ \boxed{ A_v = -g_{m,n}(r_{on} \parallel r_{op}) } \]</div>
+    </div>
+  </div>
+</section>
+
+<section id="l3-comp">
+  <div class="q-tag">Lesson 3 · Comparison &amp; Worked Numerical</div>
+  <h2>4. Compare the three loads &amp; numerical example</h2>
+
+  <table>
+    <thead><tr><th>Load</th><th>Small-signal resistance</th><th>Main purpose</th></tr></thead>
+    <tbody>
+      <tr><td><b>Ordinary resistor</b></td><td>\(R_D\)</td><td>Simple voltage gain</td></tr>
+      <tr><td><b>Diode-connected MOS</b></td><td>\(\approx 1/g_m\)</td><td>Biasing and compact loading</td></tr>
+      <tr><td><b>Current-source MOS</b></td><td>\(\approx r_o\)</td><td>High voltage gain</td></tr>
+    </tbody>
+  </table>
+  <div class="warn"><b>Remember this distinction:</b> Not every active load produces high gain. The <b>current-source type</b> is what delivers high gain because of its large output resistance \(r_o\), whereas a diode-connected load presents low impedance (\(\approx 1/g_m\)).</div>
+
+  <div class="step"><b>5. Numerical example from your notes</b>
+    <p>Given: \(g_m = 6\,\text{mS}\), \(r_{on} = 50\,\text{k}\Omega\), \(r_{op} = 100\,\text{k}\Omega\).</p>
+    <p>First calculate effective output resistance:</p>
+    <div class="eq">\[ R_{\text{effective}} = 50 \parallel 100 = \frac{50\times 100}{50+100} = \boxed{33.33\,\text{k}\Omega} \]</div>
+    <p>Now calculate voltage gain:</p>
+    <div class="eq">\[ A_v = -g_m R_{\text{effective}} = -0.006\times 33333 \approx \boxed{-200} \]</div>
+    <p>Output resistance: \(\boxed{R_{out} = 33.33\,\text{k}\Omega}\).</p>
+  </div>
+
+  <div class="scene" id="l3-sim">
+    <div class="scene-head"><b>CS Load Showdown: Resistive vs Diode-Connected vs PMOS Current-Source</b><span>3D · Babylon.js</span></div>
+    <canvas id="m3_s3" class="gl"></canvas>
+    <div class="ctl">
+      <label>Select top load (\(M_1: g_m=6\,\text{mS},\ r_{on}=50\,\text{k}\Omega\))</label>
+      <div class="seg">
+        <button id="m3_s3-res">Resistor \(R_D=20\,\text{k}\Omega\)</button>
+        <button id="m3_s3-dio">Diode Load \(1/g_{m2}=0.5\,\text{k}\Omega\)</button>
+        <button id="m3_s3-cur" class="on">PMOS Current-Source \(r_{op}=100\,\text{k}\Omega\)</button>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip">Load small-signal \(R_{load}\) · <b id="m3_s3-rl">100 kΩ</b></span>
+      <span class="chip">Output \(R_{out} = r_{on} \parallel R_{load}\) · <b id="m3_s3-ro">33.33 kΩ</b></span>
+      <span class="chip">Voltage Gain \(A_v\) · <b id="m3_s3-av">−200 V/V</b></span>
+    </div>
+    <p class="fact"><b>What you're seeing.</b> Left stack = amplifying NMOS \(M_1\) + selected top load (morphing between brown resistor, orange diode-connected FET, and green PMOS current source). Center blue pillar = effective \(R_{out}\); right glowing pillar = voltage gain magnitude \(|A_v|\). Switch between Diode-connected (`−3 V/V`) and PMOS Current-Source (`−200 V/V`) to see why current-source loads dominate high-gain CMOS stages.</p>
+    <p class="drag">Drag to rotate</p>
+  </div>
+</section>
+
+<section id="l3-q4">
+  <div class="q-tag">Interactive Concept Check · Lesson 3</div>
+  <div class="quiz" data-ans="2" data-ok="Correct! A PMOS current-source load provides a large small-signal output resistance r_op ≈ 1/(λ_p I_D), boosting R_eff = r_on || r_op and therefore voltage gain |A_v| = g_m R_eff." data-bad="Remember A_v = −g_m(r_on || r_op): the PMOS load does not amplify V_in directly—it raises the small-signal load resistance r_op.">
+    <div class="quiz-head">Question 4 · Active Load Gain Mechanism</div>
+    <p class="quiz-q">We replace the drain resistor of a common-source amplifier with a PMOS current-source load. Why can this increase voltage gain?</p>
+    <div class="opts">
+      <button class="opt" data-i="0">Because the PMOS amplifies the input signal directly.</button>
+      <button class="opt" data-i="1">Because the PMOS eliminates the need for drain current.</button>
+      <button class="opt" data-i="2">Because the PMOS provides a large small-signal output resistance.</button>
+      <button class="opt" data-i="3">Because the PMOS makes the NMOS operate in the triode region.</button>
+    </div>
+    <div class="fb"></div>
+  </div>
+</section>
+
+<footer>Lesson 3 complete · Next up in Module 3: Lesson 4 — Source Follower (Common-Drain)</footer>
+</div><!-- /pane-lesson3 -->
+
+<!-- =========================================================================
+     TAB 5: EXAM NOTES, FORMULA SHEET & PYQ BRIDGE
+     ========================================================================= -->
+<div id="pane-exambank" class="pane">
+
+<header class="hero">
+  <div class="eyebrow">Exam Notes &amp; Quick Revision · Stage 1 + Lesson 3</div>
+  <h1>Module 3 Formula Card<br>&amp; PYQ Cross-Map</h1>
+  <div class="meta">
+    <span class="pill">Zero-fluff Exam Formulas</span>
+    <span class="pill">Direct PYQ Links</span>
+    <span class="pill">Ready for Lesson 4+</span>
+  </div>
+</header>
+
+<section id="eb-formulas">
+  <div class="q-tag">Stage 1 &amp; Active Loads · Essential Equations</div>
+  <h2>High-yield formulas derived from physics</h2>
+  <table>
+    <thead><tr><th>Concept</th><th>Essential Formula</th><th>Physical Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Transconductance</b></td><td>\(g_m = \mu_n C_{ox}\frac{W}{L}V_{OV} = \frac{2I_D}{V_{OV}} = \sqrt{2\mu_n C_{ox}\frac{W}{L}I_D}\)</td><td>Gate voltage control over channel current</td></tr>
+      <tr><td><b>Output resistance</b></td><td>\(r_o \approx \dfrac{1}{\lambda I_D}\)</td><td>Imperfection from channel-length modulation (\(\lambda=0 \Rightarrow r_o=\infty\))</td></tr>
+      <tr><td><b>Small-signal current</b></td><td>\(i_d = g_m v_{gs} + \dfrac{v_{ds}}{r_o}\)</td><td>Superposition of gate control &amp; drain-voltage slope</td></tr>
+      <tr><td><b>CS (Resistive load)</b></td><td>\(A_v = -g_m(R_D \parallel r_o),\quad R_{out} = R_D \parallel r_o\)</td><td>\(R_D\) converts \(\Delta I_D\) into inverted \(\Delta V_{out}\)</td></tr>
+      <tr><td><b>Diode-connected load</b></td><td>\(R_{load} \approx \dfrac{1}{g_m} \parallel r_o \approx \dfrac{1}{g_m}\)</td><td>Low-impedance active load (always in saturation)</td></tr>
+      <tr><td><b>PMOS current-source load</b></td><td>\(A_v = -g_{m,n}(r_{on} \parallel r_{op}),\quad R_{out} = r_{on} \parallel r_{op}\)</td><td>High small-signal impedance with compact silicon area</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="eb-pyq">
+  <div class="q-tag">Direct Exam Payoff</div>
+  <h2>Where Lessons 1–3 already appeared in UEM PYQs</h2>
+  <p>Every question below is already solved in full in your <a href="vlsi-pyq-batch1.html">VLSI PYQ Exam Guide (<code>vlsi-pyq-batch1.html</code>)</a>:</p>
+  <table>
+    <thead><tr><th>PYQ Paper &amp; Question</th><th>Module 3 Concept Tested</th><th>Key Result</th></tr></thead>
+    <tbody>
+      <tr><td><b>Dec 2024 · Part A Q5</b></td><td>Active load vs passive load advantages (Lesson 3)</td><td>Less silicon area, high effective \(r_o\) &amp; gain, easier CMOS biasing</td></tr>
+      <tr><td><b>Nov 2024 · Part A Q1(A)</b></td><td>Diode-connected NMOS small-signal \(R_{out}\) (Lesson 3)</td><td>\(R_{out} = \frac{1}{g_m + g_{ds}} = r_o \parallel \frac{1}{g_m}\)</td></tr>
+      <tr><td><b>Dec 2024 · Part C Q28</b></td><td>3-transistor active-load stage output resistance (Lessons 1 &amp; 3)</td><td>\(R_{out} = r_{o1} \parallel \frac{1}{g_{m2}} \parallel r_{o2} \parallel r_{o3} \approx \frac{1}{g_{m2}}\)</td></tr>
+      <tr><td><b>Sept 2024 · Part A Q2 &amp; Q5</b></td><td>\(g_m\) slope analysis &amp; Channel-length modulation (Lesson 1)</td><td>\(g_m = dI_D/dV_{GS}\), \(r_o = 1/(\lambda I_D)\)</td></tr>
+      <tr><td><b>Sept 2024 · Part C Q8(A)</b></td><td>Common-source amplifier Q-point &amp; AC \(i_d\) (Lessons 1 &amp; 2)</td><td>Load-line check catches triode, \(g_m = \beta V_{DSQ} = 1.333\,\text{mS}\)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="eb-next">
+  <div class="q-tag">Up Next · Ready for Next Batch</div>
+  <h2>Lesson 4 Preview: Source Follower (Common-Drain)</h2>
+  <p>One interesting change coming next: instead of taking output from the drain, we'll take it from the <b>source</b>. The result is almost unity voltage gain, but a very useful property: <b>low output resistance</b> (\(\approx 1/g_m\)). This explains why some MOSFET circuits amplify voltage while others are designed to drive loads.</p>
+  <figure class="snap">
+    <img src="assets/razavi/razavi_fig3_34a_source_follower.png" alt="Razavi Fig 3.34(a) Source follower preview" class="zoomable">
+    <figcaption><b>Razavi, Fig. 3.34(a), p. 68</b> · Source follower staged and ready for Lesson 4.</figcaption>
+  </figure>
+</section>
+
+<footer>VLSI Module 3 Companion · Paste Lesson 4+ notes anytime to append new tabs cleanly</footer>
+</div><!-- /pane-exambank -->
+
+</main>
+
+<div id="lb" aria-hidden="true"><img id="lb-img" alt=""></div>
+
+<script>
+/* ---------- Tabs, Lightbox & Interactive Concept-Check Quizzes ---------- */
+(function(){
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.onclick = function(){
+      var id = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(function(b){
+        var on = b === btn;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      document.querySelectorAll('.pane').forEach(function(p){
+        p.classList.toggle('active', p.id === 'pane-' + id);
+      });
+      document.querySelectorAll('.nav-links').forEach(function(n){
+        n.hidden = n.id !== 'nav-' + id;
+      });
+      if (window.__glDropHidden) window.__glDropHidden();
+      window.scrollTo({top:0, behavior:'instant'});
+      requestAnimationFrame(function(){ if (window.__glSync) window.__glSync(); });
+    };
+  });
+
+  var lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img');
+  if (lb && lbImg){
+    document.querySelectorAll('.zoomable').forEach(function(im){
+      im.onclick = function(){ lbImg.src = im.src; lbImg.alt = im.alt; lb.classList.add('open'); lb.setAttribute('aria-hidden','false'); };
+    });
+    lb.onclick = function(){ lb.classList.remove('open'); lb.setAttribute('aria-hidden','true'); };
+    window.addEventListener('keydown', function(e){
+      if (e.key === 'Escape'){ lb.classList.remove('open'); lb.setAttribute('aria-hidden','true'); }
+    });
+  }
+
+  document.querySelectorAll('.quiz').forEach(function(q){
+    var ans = +q.dataset.ans;
+    var fb = q.querySelector('.fb');
+    q.querySelectorAll('.opt').forEach(function(btn){
+      btn.onclick = function(){
+        var idx = +btn.dataset.i;
+        q.querySelectorAll('.opt').forEach(function(b){ b.classList.remove('ok','bad'); });
+        if (idx === ans){
+          btn.classList.add('ok');
+          fb.className = 'fb show ok';
+          fb.textContent = q.dataset.ok;
+        } else {
+          btn.classList.add('bad');
+          fb.className = 'fb show bad';
+          fb.textContent = q.dataset.bad;
+        }
+      };
+    });
+  });
+})();
+
+function boot(){
+const BJ = BABYLON;
+const V3 = (x,y,z)=>new BJ.Vector3(x,y,z);
+
+/* ---------- LRU lazy WebGL lifecycle ---------- */
+const MAX_GL = 6;
+const regMap = new Map();
+const lru = [];
+let curEntry = null;
+
+function dropEntry(e){
+  if (!e || !e.en) return;
+  if (e.onResize) window.removeEventListener('resize', e.onResize);
+  try{ e.en.stopRenderLoop(); }catch(_){}
+  try{ e.s.dispose(); }catch(_){}
+  try{ e.en.dispose(); }catch(_){}
+  e.en = null; e.s = null; e.cam = null; e.onResize = null; e.vis = false;
+  const idx = lru.indexOf(e); if (idx >= 0) lru.splice(idx, 1);
+  const fresh = e.cv.cloneNode(false);
+  ioObs.unobserve(e.cv); e.cv.replaceWith(fresh); e.cv = fresh; ioObs.observe(fresh);
+}
+function evictIfNeeded(){
+  while (lru.length >= MAX_GL){
+    const victim = lru.find(x=>!x.vis) || lru[0];
+    if (!victim) break;
+    dropEntry(victim);
+  }
+}
+function mountEntry(e){
+  if (!e || e.en) return;
+  const p = e.cv.closest('.pane');
+  if (p && !p.classList.contains('active')) return;
+  evictIfNeeded();
+  curEntry = e;
+  try{ e.fn(); } finally { curEntry = null; }
+}
+const ioObs = new IntersectionObserver(entries=>{
+  entries.forEach(ent=>{
+    const e = regMap.get(ent.target.id); if (!e) return;
+    e.vis = ent.isIntersecting;
+    if (ent.isIntersecting){
+      if (!e.en) mountEntry(e);
+      else {
+        const i = lru.indexOf(e); if (i >= 0){ lru.splice(i,1); lru.push(e); }
+        e.en.resize();
+      }
+    }
+  });
+}, {rootMargin:'240px 0px'});
+
+function reg(id, fn){
+  const cv = document.getElementById(id); if (!cv) return;
+  const e = {id, cv, fn, en:null, s:null, cam:null, vis:false, onResize:null};
+  regMap.set(id, e); ioObs.observe(cv);
+}
+window.__glDropHidden = function(){
+  regMap.forEach(e=>{
+    const p = e.cv.closest('.pane');
+    if (p && !p.classList.contains('active')) dropEntry(e);
+  });
+};
+window.__glSync = function(){
+  regMap.forEach(e=>{
+    const p = e.cv.closest('.pane');
+    if (p && !p.classList.contains('active')) return;
+    const r = e.cv.getBoundingClientRect();
+    const near = r.bottom >= -240 && r.top <= window.innerHeight + 240;
+    e.vis = near;
+    if (near){ if (!e.en) mountEntry(e); else e.en.resize(); }
+  });
+};
+
+/* ---------- shared helpers ---------- */
+function mat(scene, hex, alpha, emis){
+  const m = new BJ.StandardMaterial('m', scene);
+  m.diffuseColor = BJ.Color3.FromHexString(hex);
+  m.specularColor = new BJ.Color3(.08,.08,.08);
+  m.emissiveColor = m.diffuseColor.scale(emis===undefined ? .15 : emis);
+  if (alpha!==undefined && alpha<1){ m.alpha = alpha; m.backFaceCulling = false; }
+  return m;
+}
+function stage(id, o){
+  const canvas = document.getElementById(id);
+  const engine = new BJ.Engine(canvas, true, {antialias:true, stencil:true});
+  const scene = new BJ.Scene(engine);
+  const e = curEntry || regMap.get(id);
+  scene.clearColor = new BJ.Color4(0.961,0.961,0.969,1);
+  const cam = new BJ.ArcRotateCamera('cam', o.alpha, o.beta, o.radius, V3(o.target[0],o.target[1],o.target[2]), scene);
+  cam.attachControl(canvas, true);
+  cam.inputs.removeByType('ArcRotateCameraMouseWheelInput');
+  cam.panningSensibility = 0;
+  cam.lowerRadiusLimit = o.radius*0.6;
+  cam.upperRadiusLimit = o.radius*1.45;
+  cam.lowerBetaLimit = 0.15;
+  cam.upperBetaLimit = Math.PI*0.62;
+  const h = new BJ.HemisphericLight('h', V3(0.2,1,0.3), scene);
+  h.intensity = 0.9; h.groundColor = new BJ.Color3(.72,.72,.78);
+  const d = new BJ.DirectionalLight('d', V3(-0.4,-1,-0.6), scene);
+  d.intensity = 0.5;
+  if (e){ e.en = engine; e.s = scene; e.cam = cam; e.vis = true; lru.push(e); }
+  engine.runRenderLoop(()=>{ if (!e || e.vis) scene.render(); });
+  const onResize = ()=>{ if (!e || e.en) engine.resize(); };
+  if (e) e.onResize = onResize;
+  window.addEventListener('resize', onResize);
+  return {canvas, engine, scene, cam, dt:()=>Math.min(engine.getDeltaTime()/1000, 0.05)};
+}
+function box(scene, name, w,h,d, x,y,z, material){
+  const b = BJ.MeshBuilder.CreateBox(name, {width:w, height:h, depth:d}, scene);
+  b.position.set(x,y,z); b.material = material; return b;
+}
+function tag(scene, text, w, h, x, y, z, col){
+  const W = 512, H = Math.max(96, Math.round(W*h/w));
+  const p = BJ.MeshBuilder.CreatePlane('lbl', {width:w, height:h}, scene);
+  p.position.set(x,y,z);
+  p.billboardMode = BJ.Mesh.BILLBOARDMODE_ALL;
+  const dt = new BJ.DynamicTexture('dt', {width:W, height:H}, scene, true);
+  dt.hasAlpha = true;
+  const ctx = dt.getContext();
+  ctx.clearRect(0,0,W,H);
+  ctx.font = '700 ' + Math.round(H*0.62) + 'px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif';
+  ctx.fillStyle = col || '#1d1d1f';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, W/2, H/2);
+  dt.update();
+  const m = new BJ.StandardMaterial('tm', scene);
+  m.diffuseTexture = dt; m.emissiveColor = new BJ.Color3(1,1,1);
+  m.useAlphaFromDiffuseTexture = true; m.backFaceCulling = false; m.disableLighting = true;
+  p.material = m;
+  return p;
+}
+
+/* =====================================================
+   M3 LESSON 1 · Small-Signal Parallel Current Model
+   ===================================================== */
+reg('m3_s1', ()=>{
+  const S = stage('m3_s1', {alpha:-Math.PI/2.15, beta:1.15, radius:14.4, target:[0,1.0,0]});
+  const scene = S.scene;
+  // Open Gate terminal (left)
+  box(scene,'gBar',1.8,0.16,0.16, -3.6,2.4,0, mat(scene,'#8e8e93',1,.25));
+  box(scene,'gOx', 0.14,2.2,0.8,  -2.4,1.1,0, mat(scene,'#cbd5e1',.85,.2));
+  tag(scene,'Gate (Open · i_g = 0)',2.9,0.4, -3.4,3.0,0, '#6e6e73');
+  // Drain top rail & Source bottom rail
+  box(scene,'dRail',6.2,0.18,0.3,  1.2,2.5,0, mat(scene,'#1d1d1f',1,.25));
+  box(scene,'sRail',9.0,0.18,0.3, -0.2,-0.5,0, mat(scene,'#6e6e73',1,.2));
+  tag(scene,'Drain Node (i_d = g_m v_gs + v_ds/r_o)',4.4,0.4, 1.4,3.05,0, '#1d1d1f');
+  tag(scene,'Source (Reference)',2.4,0.4, 0.2,-1.05,0, '#6e6e73');
+
+  // Parallel branches: g_m*v_gs (center) & r_o (right)
+  box(scene,'gmBlk',1.3,1.5,0.9, -0.2,1.0,0, mat(scene,'#0a84ff',1,.4));
+  const roBlk = box(scene,'roBlk',1.3,1.5,0.9, 2.8,1.0,0, mat(scene,'#ff9f0a',1,.4));
+  box(scene,'gmW',0.14,3.0,0.14, -0.2,1.0,0, mat(scene,'#0a84ff',.5,.25));
+  const roW = box(scene,'roW',0.14,3.0,0.14, 2.8,1.0,0, mat(scene,'#ff9f0a',.5,.25));
+  tag(scene,'g_m v_gs',1.6,0.42, -0.2,1.0,0.8, '#0051b3');
+  const roTag = tag(scene,'r_o (CLM)',1.8,0.42, 2.8,1.0,0.8, '#bf6a00');
+
+  const gSph = [], rSph = [];
+  for (let i=0;i<6;i++){
+    const a = BJ.MeshBuilder.CreateSphere('gs'+i, {diameter:0.25, segments:10}, scene);
+    a.material = mat(scene,'#0a84ff',1,.65); a.metadata = {u:i/6}; gSph.push(a);
+    const b = BJ.MeshBuilder.CreateSphere('rs'+i, {diameter:0.24, segments:10}, scene);
+    b.material = mat(scene,'#ff9f0a',1,.65); b.metadata = {u:i/6}; rSph.push(b);
+  }
+
+  const vgIn = document.getElementById('m3_s1-vgi');
+  const vdIn = document.getElementById('m3_s1-vdi');
+  let ideal = false, ig_uA = 20, ir_uA = 10;
+  function upd(){
+    const vg = +vgIn.value, vd = +vdIn.value;
+    ig_uA = 2.0 * vg;                 // g_m=2 mS => 2 uA/mV
+    ir_uA = ideal ? 0 : (vd / 50e3) * 1e6; // r_o=50 kOhm => 20 uA/V
+    const tot = ig_uA + ir_uA;
+    roBlk.setEnabled(!ideal); roW.setEnabled(!ideal); roTag.setEnabled(!ideal);
+    gSph.forEach(s=>s.setEnabled(ig_uA > 0.1));
+    rSph.forEach(s=>s.setEnabled(!ideal && ir_uA > 0.1));
+    document.getElementById('m3_s1-clm1').classList.toggle('on', !ideal);
+    document.getElementById('m3_s1-clm0').classList.toggle('on', ideal);
+    document.getElementById('m3_s1-vg').textContent = vg.toFixed(0) + ' mV';
+    document.getElementById('m3_s1-vd').textContent = vd.toFixed(2) + ' V';
+    document.getElementById('m3_s1-ig').textContent = ig_uA.toFixed(1) + ' µA';
+    document.getElementById('m3_s1-ir').textContent = ideal ? '0.0 µA (r_o = ∞)' : ir_uA.toFixed(1) + ' µA';
+    document.getElementById('m3_s1-it').textContent = tot.toFixed(1) + ' µA';
+  }
+  document.getElementById('m3_s1-clm1').onclick = ()=>{ ideal = false; upd(); };
+  document.getElementById('m3_s1-clm0').onclick = ()=>{ ideal = true;  upd(); };
+  vgIn.oninput = upd; vdIn.oninput = upd; upd();
+
+  scene.onBeforeRenderObservable.add(()=>{
+    const dt = S.dt();
+    gSph.forEach(s=>{ s.metadata.u = (s.metadata.u + dt*(0.2 + ig_uA*0.025)) % 1; s.position.set(-0.2, 2.4 - s.metadata.u*2.8, 0.35); });
+    rSph.forEach(s=>{ s.metadata.u = (s.metadata.u + dt*(0.2 + ir_uA*0.025)) % 1; s.position.set( 2.8, 2.4 - s.metadata.u*2.8, 0.35); });
+  });
+});
+
+/* =====================================================
+   M3 LESSON 2 · Common-Source 180° Inversion & Gain Lab
+   ===================================================== */
+reg('m3_s2', ()=>{
+  const S = stage('m3_s2', {alpha:-Math.PI/2.15, beta:1.15, radius:15.2, target:[0,1.2,0]});
+  const scene = S.scene;
+  // Center amplifier block
+  box(scene,'amp',1.9,2.3,1.2, 0,1.2,0, mat(scene,'#1d1d1f',.92,.2));
+  tag(scene,'CS Stage (M1 + R_D)',2.7,0.42, 0,2.75,0, '#1d1d1f');
+  box(scene,'inAx', 4.0,0.05,0.06, -3.5,1.2,0, mat(scene,'#8e8e93',.65,.2));
+  box(scene,'outAx',4.0,0.05,0.06,  3.5,1.2,0, mat(scene,'#8e8e93',.65,.2));
+  tag(scene,'Gate Input v_in(t)',2.5,0.4, -3.5,2.45,0, '#0051b3');
+  tag(scene,'Drain Output v_out(t) (180°)',3.2,0.4, 3.5,2.95,0, '#d70015');
+
+  const inDots = [], outDots = [];
+  for (let i=0;i<22;i++){
+    const a = BJ.MeshBuilder.CreateSphere('id'+i, {diameter:0.17, segments:8}, scene);
+    a.material = mat(scene,'#0a84ff',1,.6); inDots.push(a);
+    const b = BJ.MeshBuilder.CreateSphere('od'+i, {diameter:0.18, segments:8}, scene);
+    b.material = mat(scene,'#ff3b30',1,.6); outDots.push(b);
+  }
+
+  const rdIn = document.getElementById('m3_s2-rdi');
+  const roIn = document.getElementById('m3_s2-roi');
+  let gainMag = 64;
+  function upd(){
+    const rd = +rdIn.value, ro = +roIn.value; // kOhm
+    const reff = (rd * ro) / (rd + ro);
+    gainMag = 4.0 * reff; // g_m = 4 mS
+    document.getElementById('m3_s2-rd').textContent = rd.toFixed(0) + ' kΩ';
+    document.getElementById('m3_s2-ro').textContent = ro.toFixed(0) + ' kΩ';
+    document.getElementById('m3_s2-re').textContent = reff.toFixed(1) + ' kΩ';
+    document.getElementById('m3_s2-av').textContent = '−' + gainMag.toFixed(1) + ' V/V';
+    document.getElementById('m3_s2-vo').textContent = '−' + (gainMag * 10).toFixed(0) + ' mV out (180°)';
+  }
+  rdIn.oninput = upd; roIn.oninput = upd; upd();
+
+  let ph = 0;
+  scene.onBeforeRenderObservable.add(()=>{
+    ph += S.dt() * 4.2;
+    const outAmp = Math.min(1.65, 0.35 + (gainMag / 160) * 1.3);
+    for (let i=0;i<22;i++){
+      const u = i / 21;
+      const s = Math.sin(u * Math.PI * 3.5 - ph);
+      inDots[i].position.set(-5.4 + u*3.8, 1.2 + s*0.42, 0);
+      outDots[i].position.set( 1.6 + u*3.8, 1.2 - s*outAmp, 0); // Inverted 180°!
+    }
+  });
+});
+
+/* =====================================================
+   M3 LESSON 3 · Active Load 3-Way Showdown
+   ===================================================== */
+reg('m3_s3', ()=>{
+  const S = stage('m3_s3', {alpha:-Math.PI/2.15, beta:1.15, radius:14.6, target:[0,1.5,0]});
+  const scene = S.scene;
+  box(scene,'base',9.4,0.12,3.4, 0,0,0, mat(scene,'#e5e5ea',1,.2));
+  // Left: CS transistor stack (M1 bottom + morphing top load)
+  box(scene,'m1',1.5,1.1,1.1, -3.0,0.65,0, mat(scene,'#0a84ff',1,.35));
+  const ldBlk = box(scene,'ld',1.5,1.2,1.1, -3.0,2.2,0, mat(scene,'#34c759',1,.42));
+  tag(scene,'NMOS M1',1.6,0.4, -3.0,0.65,0.9, '#0051b3');
+  tag(scene,'Top Load',1.6,0.4, -3.0,3.2,0, '#1d1d1f');
+
+  // Center: Effective R_out bar; Right: Voltage gain |A_v| bar
+  const bRo = box(scene,'bRo',1.5,3.2,1.3,  0.2,1.6,0, mat(scene,'#5ac8fa',1,.4));
+  const bAv = box(scene,'bAv',1.5,3.2,1.3,  3.2,1.6,0, mat(scene,'#34c759',1,.45));
+  tag(scene,'R_out (kΩ)',1.9,0.4, 0.2,-0.5,0.9, '#0051b3');
+  tag(scene,'|A_v| (V/V)',1.9,0.4, 3.2,-0.5,0.9, '#1c7c32');
+
+  const modes = {
+    res: {rl:20,  rlTxt:'20 kΩ (Passive)',     col:'#a16207'},
+    dio: {rl:0.5, rlTxt:'0.5 kΩ (≈ 1/g_m2)',   col:'#ff9f0a'},
+    cur: {rl:100, rlTxt:'100 kΩ (r_op PMOS)',  col:'#34c759'}
+  };
+  function set(k){
+    const m = modes[k], ron = 50, gm = 6; // kOhm, mS
+    const rout = (ron * m.rl) / (ron + m.rl);
+    const av = gm * rout;
+    const c = BJ.Color3.FromHexString(m.col);
+    ldBlk.material.diffuseColor = c; ldBlk.material.emissiveColor = c.scale(.4);
+    bAv.material.diffuseColor = c;   bAv.material.emissiveColor = c.scale(.45);
+
+    const hRo = Math.max(0.18, (rout / 35) * 3.2);
+    const hAv = Math.max(0.18, (av / 210) * 3.2);
+    bRo.scaling.y = hRo / 3.2; bRo.position.y = hRo / 2;
+    bAv.scaling.y = hAv / 3.2; bAv.position.y = hAv / 2;
+
+    ['res','dio','cur'].forEach(x=>document.getElementById('m3_s3-'+x).classList.toggle('on', x===k));
+    document.getElementById('m3_s3-rl').textContent = m.rlTxt;
+    document.getElementById('m3_s3-ro').textContent = rout < 2 ? rout.toFixed(2) + ' kΩ' : rout.toFixed(2) + ' kΩ';
+    document.getElementById('m3_s3-av').textContent = '−' + av.toFixed(av < 10 ? 1 : 0) + ' V/V';
+  }
+  document.getElementById('m3_s3-res').onclick = ()=>set('res');
+  document.getElementById('m3_s3-dio').onclick = ()=>set('dio');
+  document.getElementById('m3_s3-cur').onclick = ()=>set('cur');
+  set('cur');
+});
+
+requestAnimationFrame(window.__glSync);
+}
+window.__bjLoad(boot);
+</script>
+</body>
+</html>
