@@ -1,0 +1,2991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calm DJ</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<style>
+/* ===================== DESIGN SYSTEM ===================== */
+:root {
+  --bg-0: #0b0b0f;
+  --bg-1: #14141a;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.10);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --text: #f5f5f7;
+  --text-dim: #9a9aa3;
+  --deck-a: #64d2ff;   /* calm cyan */
+  --deck-b: #ff9f7a;   /* calm coral */
+  --radius: 22px;
+  --blur: 28px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; height: 100dvh; overflow: hidden; background: radial-gradient(1200px 800px at 50% 30%, var(--bg-1), var(--bg-0)); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+
+/* ===================== LAYOUT ===================== */
+#ui { position: fixed; inset: 0; pointer-events: none; display: grid; grid-template-rows: auto 1fr auto; padding: max(20px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); }
+#ui > * { pointer-events: none; }
+.panel, button, input { pointer-events: auto; }
+
+header { display: flex; align-items: center; justify-content: space-between; }
+.brand { font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+.brand span { color: var(--text-dim); font-weight: 400; margin-left: 8px; }
+#status { font-size: 12px; color: var(--text-dim); font-family: var(--mono); }
+
+main { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+
+.panel {
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  backdrop-filter: blur(var(--blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+  padding: 18px 20px;
+  width: 280px;
+}
+.panel h2 { font-size: 13px; font-weight: 500; color: var(--text-dim); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+#panelA { --accent: var(--deck-a); }
+#panelB { --accent: var(--deck-b); }
+
+.row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.readout { font-family: var(--mono); font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+.readout small { font-size: 12px; color: var(--text-dim); margin-left: 4px; }
+.label { font-size: 12px; color: var(--text-dim); }
+
+button.play {
+  width: 100%; padding: 13px 0; border-radius: 14px; border: 1px solid var(--hairline);
+  background: var(--glass-strong); color: var(--text); font: 500 15px var(--font); cursor: pointer;
+  transition: background .25s ease, transform .15s ease, border-color .25s ease;
+}
+button.play:hover { background: rgba(255,255,255,0.16); }
+button.play:active { transform: scale(0.98); }
+button.play.on { background: var(--accent); border-color: transparent; color: #0b0b0f; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 2px; background: var(--hairline); outline: none; margin-top: 10px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5); cursor: pointer; }
+input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5); cursor: pointer; }
+
+footer { display: flex; justify-content: center; }
+#mixerDock { min-width: 320px; min-height: 0; }
+/* BATCH 4 inserts mixer panel into #mixerDock */
+
+@media (max-width: 820px) {
+  main { flex-direction: column; align-items: stretch; justify-content: flex-end; }
+  .panel { width: 100%; padding: 14px 16px; }
+}
+/* ---- Batch 2: chips + engine-check panel ---- */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--glass); color: var(--text); font: 500 13px var(--font); cursor: pointer; transition: background .2s ease, color .2s ease; }
+.chip:hover { background: var(--glass-strong); }
+.chip.on { background: var(--text); color: #0b0b0f; border-color: transparent; }
+.tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: var(--glass-strong); color: var(--text-dim); text-transform: none; letter-spacing: 0; }
+#mixerDock .panel { width: 300px; }
+/* ---- Batch 3: deck widgets ---- */
+.trackname { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 10px; }
+.wave { display: block; width: 100%; border-radius: 10px; background: rgba(0, 0, 0, 0.28); }
+.wave.detail { height: 64px; cursor: grab; touch-action: none; }
+.wave.detail:active { cursor: grabbing; }
+.wave.ov { height: 26px; margin-top: 6px; cursor: pointer; touch-action: none; }
+.times { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--text-dim); margin: 8px 2px 12px; }
+.btnrow { display: flex; gap: 10px; }
+.btnrow .play { flex: 1; width: auto; }
+button.play.held { background: var(--accent); border-color: transparent; color: #0b0b0f; }
+.panel.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+/* ==== BATCH 4+ CSS INSERTION POINT ==== */
+.hdr-right { display: flex; align-items: center; gap: 10px; }
+.chip.mini { padding: 4px 10px; font-size: 11px; }
+main { align-items: flex-end; gap: 16px; }
+
+/* ---- Batch 4: Mixer UI ---- */
+#mixerDock { min-width: 0; }
+#mixerDock .panel { width: 390px; padding: 14px 16px; }
+.mx-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+.mx-top h2 { margin-bottom: 0; }
+.mx-gr { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+.mx-grid { display: grid; grid-template-columns: 1fr 78px 1fr; gap: 10px; align-items: stretch; }
+.mx-ch { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+.mx-ch.a { --accent: var(--deck-a); }
+.mx-ch.b { --accent: var(--deck-b); }
+.mx-knobs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; justify-items: center; }
+.knob-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; user-select: none; }
+.knob-wrap span { font-size: 10px; color: var(--text-dim); letter-spacing: 0.03em; text-transform: uppercase; cursor: pointer; }
+canvas.knob { width: 34px; height: 34px; cursor: ns-resize; touch-action: none; display: block; }
+.mx-filt-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.mx-fad-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; height: 86px; }
+.vfader { position: relative; width: 24px; height: 82px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--hairline); cursor: ns-resize; touch-action: none; }
+.vfader-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 999px; background: var(--accent); opacity: 0.35; pointer-events: none; }
+.vfader-thumb { position: absolute; left: 50%; transform: translate(-50%, 50%); width: 22px; height: 10px; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.6); pointer-events: none; }
+canvas.vmeter { width: 10px; height: 82px; border-radius: 4px; background: rgba(0,0,0,0.35); display: block; }
+.mx-center { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 4px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+.mx-mmeters { display: flex; gap: 4px; align-items: center; }
+canvas.vmeter.m { width: 8px; height: 96px; }
+.mx-xf-row { margin-top: 10px; }
+.mx-xf-row .row { margin-top: 0; }
+.mx-curves { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+
+/* ---- Batch 5: Deck BPM, Sync, Loops & Mixer FX ---- */
+.deck-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.bpm-pill { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--text); background: var(--glass); border: 1px solid var(--hairline); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.bpm-pill small { font-size: 10px; color: var(--text-dim); margin-left: 3px; }
+.loops { display: flex; gap: 5px; margin-top: 10px; }
+.loops .chip { flex: 1; padding: 5px 0; font-size: 11px; text-align: center; }
+.loops .chip.on { background: var(--accent); color: #0b0b0f; }
+.mx-fx { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 6px; }
+.mx-fx-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mx-fx-row .chips { margin-top: 0; gap: 4px; flex-wrap: nowrap; }
+.mx-fx-row .chip { padding: 4px 8px; font-size: 11px; }
+.chip.accent.on { background: var(--deck-a); color: #0b0b0f; border-color: transparent; }
+
+@media (max-width: 1040px) {
+  .panel { width: 250px; padding: 14px; }
+  #mixerDock .panel { width: 340px; }
+}
+@media (max-width: 860px) {
+  main { flex-direction: column; align-items: stretch; justify-content: flex-end; max-height: 75vh; overflow-y: auto; }
+  .panel, #mixerDock .panel { width: 100%; padding: 14px 16px; }
+}
+
+/* ---- Batch 6-8: Key Badge, Tooltips, Experimental Notice, Crate, Pro Guide, RL Copilot ---- */
+.key-pill { font-family: var(--mono); font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--text-dim); }
+.key-pill.match { color: #34d399; border-color: rgba(52,211,153,0.45); }
+.key-pill.clash { color: #fbbf24; border-color: rgba(251,191,36,0.4); }
+.chip.mini.on { background: var(--text); color: #0b0b0f; border-color: transparent; }
+
+/* Tooltip */
+#tipBox {
+  position: fixed; z-index: 95; pointer-events: none; max-width: 260px;
+  padding: 8px 11px; border-radius: 12px;
+  background: rgba(16, 16, 22, 0.92); border: 1px solid rgba(255,255,255,0.16);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  color: var(--text); font-size: 12px; line-height: 1.4;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease;
+}
+#tipBox.show { opacity: 1; transform: translateY(0); }
+#tipBox b { display: block; font-size: 11px; color: var(--deck-a); margin-bottom: 2px; font-weight: 600; }
+
+/* Experimental phase banner */
+#expBanner {
+  position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 70;
+  display: flex; align-items: center; gap: 12px; max-width: min(720px, 92vw);
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(18, 20, 28, 0.86); border: 1px solid rgba(255,255,255,0.14);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  font-size: 12px; color: var(--text-dim); box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+}
+#expBanner.hidden { display: none; }
+#expBanner a { color: var(--deck-a); text-decoration: none; font-weight: 500; }
+#expBanner a:hover { text-decoration: underline; }
+#expBanner button { background: none; border: 0; color: var(--text-dim); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 4px; }
+
+/* Footer RL Copilot bar */
+footer { display: flex; justify-content: center; margin-top: 8px; }
+#rlBar {
+  pointer-events: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  font-size: 12px;
+}
+#rlMsg { color: var(--text); max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rlStats { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+
+/* Crate Modal */
+#crateModal {
+  position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+  background: rgba(5, 6, 10, 0.58); backdrop-filter: blur(8px);
+}
+#crateModal.open { display: flex; }
+.crate-card {
+  width: min(560px, 92vw); max-height: 80vh; display: flex; flex-direction: column; gap: 12px;
+  padding: 20px; border-radius: var(--radius);
+  background: rgba(18, 18, 25, 0.94); border: 1px solid var(--hairline);
+  box-shadow: 0 28px 80px rgba(0,0,0,0.65);
+}
+.crate-head { display: flex; align-items: center; justify-content: space-between; }
+.crate-head h3 { font-size: 15px; font-weight: 600; }
+.crate-url { display: flex; gap: 8px; }
+.crate-url input {
+  flex: 1; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--hairline);
+  background: rgba(255,255,255,0.05); color: var(--text); font: 13px var(--font); outline: none;
+}
+.crate-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+.crate-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+}
+.crate-meta { min-width: 0; }
+.crate-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crate-sub { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+.crate-btns { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* Pro DJ Guide Drawer */
+#guideDrawer {
+  position: fixed; top: 16px; right: 16px; bottom: 16px; width: min(410px, 92vw); z-index: 85;
+  display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: var(--radius);
+  background: rgba(16, 17, 24, 0.94); border: 1px solid var(--hairline);
+  backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+  transform: translateX(calc(100% + 28px)); transition: transform .26s cubic-bezier(.22,.8,.28,1);
+}
+#guideDrawer.open { transform: translateX(0); }
+.guide-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.guide-body { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; font-size: 13px; line-height: 1.55; color: var(--text-dim); }
+.guide-card { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
+.guide-card h4 { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guide-card p { margin-bottom: 6px; }
+.guide-card p:last-child { margin-bottom: 0; }
+.guide-card code { font-family: var(--mono); font-size: 11px; color: var(--deck-a); background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 5px; }
+
+/* Interactive Highlight pulse */
+@keyframes pulseRing {
+  0%, 100% { box-shadow: 0 0 0 2px var(--deck-a), 0 0 18px rgba(100,210,255,0.65); }
+  50% { box-shadow: 0 0 0 5px var(--deck-b), 0 0 28px rgba(255,159,122,0.85); }
+}
+.pulse-hl { animation: pulseRing 0.85s ease-in-out 3; border-radius: 10px; }
+
+/* ---- Batch 9: Mobile Tabs, Hot Cues, Beat Jump, Split-Cue PFL ---- */
+.perf-row { display: flex; gap: 5px; margin-top: 8px; align-items: center; }
+.perf-row .chip { flex: 1; padding: 4px 0; font-size: 11px; text-align: center; }
+.perf-row .chip.hc.set { border-color: var(--accent); color: var(--accent); }
+.perf-row .chip.pfl.on { background: #ffb340; color: #0b0b0f; border-color: transparent; }
+.perf-row .chip.slip.on { background: #34d399; color: #0b0b0f; border-color: transparent; }
+.crate-arc { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.crate-arc input {
+  flex: 1; min-width: 160px; padding: 7px 11px; border-radius: 12px; border: 1px solid var(--hairline);
+  background: rgba(255,255,255,0.05); color: var(--text); font: 13px var(--font); outline: none;
+}
+#mobTabs { display: none; justify-content: center; gap: 6px; margin-bottom: 8px; pointer-events: auto; }
+#mobTabs .chip { flex: 1; max-width: 110px; text-align: center; padding: 6px 0; }
+@media (max-width: 860px) {
+  #ui { padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
+  .brand span { display: none; }
+  header { flex-wrap: wrap; gap: 6px; }
+  .hdr-right { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #status { display: none; }
+  #expBanner { top: 48px; font-size: 11px; padding: 6px 10px; }
+  #mobTabs { display: flex; }
+  main { flex-direction: column; align-items: stretch; justify-content: flex-end; overflow: visible; max-height: none; gap: 8px; }
+  body[data-mob="A"] #mixerDock, body[data-mob="A"] #panelB { display: none; }
+  body[data-mob="M"] #panelA, body[data-mob="M"] #panelB { display: none; }
+  body[data-mob="B"] #panelA, body[data-mob="B"] #mixerDock { display: none; }
+  .panel, #mixerDock .panel { width: 100%; padding: 12px 14px; }
+  .wave.detail { height: 48px; }
+  #rlMsg { max-width: 44vw; }
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="ui">
+  <header>
+    <div class="brand">Calm DJ<span>Two decks. Real signal path.</span></div>
+    <div class="hdr-right">
+      <button class="chip mini" id="openCrate" data-tip="Music Crate — Load built-in Dashboard tracks, offline practice beats, or a custom CORS audio URL (Shortcut: L).">Crate</button>
+      <button class="chip mini" id="openGuide" data-tip="Pro DJ Guide — Beginner to Advanced mixing manual with interactive control highlights (Shortcut: H).">Guide</button>
+      <button class="chip mini on" id="tipsToggle" data-tip="Hover Tooltips — Toggle live explanations on hover (Shortcut: T).">Tips</button>
+      <button class="chip mini" id="testA" data-tip="Demo Signal A — 124 BPM synthesized kick & clap for instant EQ/crossfader testing.">Demo A</button>
+      <button class="chip mini" id="testB" data-tip="Demo Signal B — 124 BPM synthesized hi-hats & sub bass for instant EQ/crossfader testing.">Demo B</button>
+      <div id="status">engine: 3D ready · audio: idle</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="panelA">
+      <h2><i class="dot"></i>Deck A</h2>
+      <div class="trackname" id="nameA">No track · drop a file or open Crate</div>
+      <div class="deck-meta">
+        <button class="bpm-pill" id="bpmA" data-tip="Tempo (BPM) — Detected tempo scaled by Pitch. Click to switch ×2 / ÷2 octave.">--.-<small>BPM</small></button>
+        <span class="key-pill" id="keyA" data-tip="Musical Key (Camelot) — DSP Chromagram key for harmonic mixing (±1 or same number blends smoothly).">--</span>
+        <button class="chip mini" id="syncA" data-tip="Sync A — Matches Deck A tempo & beat phase to Deck B (Shortcut: S).">Sync</button>
+      </div>
+      <canvas class="wave detail" id="detailA" data-tip="Detail Waveform — Bright core = sub-200 Hz bass/kick; dim = mids/highs. White lines = beat grid."></canvas>
+      <canvas class="wave ov" id="ovA" data-tip="Track Overview — Click or drag anywhere to jump/seek through the track."></canvas>
+      <div class="times"><span id="elA">0:00.0</span><span id="remA">-0:00.0</span></div>
+      <div class="btnrow">
+        <button class="play" id="cueA" data-tip="Cue A — Stopped: sets cue & previews while held. Playing: jumps back to cue and stops (Shortcut: Z).">Cue</button>
+        <button class="play" id="playA" data-tip="Play / Stop A — Engages direct-drive platter motor with 120 ms spin-up/down inertia (Shortcut: Q).">Play</button>
+      </div>
+      <div class="perf-row" id="perfA">
+        <button class="chip hc" data-hc="0" data-tip="Hot Cue 1 — Click to store or jump immediately. Shift+click or right-click to clear.">H1</button>
+        <button class="chip hc" data-hc="1" data-tip="Hot Cue 2 — Click to store or jump immediately. Shift+click or right-click to clear.">H2</button>
+        <button class="chip hc" data-hc="2" data-tip="Hot Cue 3 — Click to store or jump immediately. Shift+click or right-click to clear.">H3</button>
+        <button class="chip bj" data-bj="-4" data-tip="Beat Jump -4 — Jumps backward 4 beats on grid without stopping.">−4</button>
+        <button class="chip bj" data-bj="4" data-tip="Beat Jump +4 — Jumps forward 4 beats on grid without stopping.">+4</button>
+        <button class="chip slip" id="slipA" data-tip="Slip Mode — Background playhead keeps advancing during loops or scratches, snapping back on release.">Slip</button>
+        <button class="chip pfl" id="pflA" data-tip="Headphone Cue (PFL A) — Sends Deck A pre-fader audio to Left ear when Split Cue is enabled.">PFL</button>
+      </div>
+      <div class="loops" id="loopsA" data-tip="Auto-Loop — Snaps a sample-accurate 1, 2, 4, or 8 beat loop to the beat grid. Click again to exit.">
+        <button class="chip" data-loop="1">1</button>
+        <button class="chip" data-loop="2">2</button>
+        <button class="chip" data-loop="4">4</button>
+        <button class="chip" data-loop="8">8</button>
+      </div>
+      <div class="row"><div class="readout" id="rpmA" data-tip="Platter RPM — Live angular speed around 33⅓ RPM base; tied directly to audio playbackRate.">0.0<small>RPM</small></div><div class="label">33⅓ base</div></div>
+      <div class="row"><span class="label">Pitch</span><span class="readout" id="pitchValA" style="font-size:14px">0.0%</span></div>
+      <input type="range" id="pitchA" min="-8" max="8" step="0.1" value="0" data-tip="Pitch Fader A — Varispeed tempo & platter speed adjustment. Double-click to reset to 0.0%.">
+      <div class="chips">
+        <button class="chip" id="loadA" data-tip="Load Local File — Pick MP3, WAV, AAC, FLAC, or OGG from your device.">Load file</button>
+        <button class="chip" id="crateA" data-tip="Open Crate for A — Load built-in Dashboard or offline practice tracks onto Deck A.">Crate</button>
+        <button class="chip" id="rangeA" data-tip="Pitch Range — Cycle slider span: ±8%, ±16%, or ±50%.">±8%</button>
+      </div>
+      <input type="file" id="fileA" accept="audio/*" hidden>
+    </section>
+
+    <div id="mixerDock">
+      <section class="panel" id="mixerPanel">
+        <div class="mx-top">
+          <h2>Mixer</h2>
+          <span class="mx-gr" id="mxReadout" data-tip="Limiter Gain Reduction — Shows real dB reduction by the 5 ms lookahead brickwall limiter. Keep under 3 dB for clean headroom.">LR4 · 0.0 dB GR</span>
+        </div>
+        <div class="mx-grid">
+          <div class="mx-ch a">
+            <div class="mx-knobs">
+              <div class="knob-wrap"><canvas class="knob" id="mxTrimA" data-tip="Trim A (-18 to +12 dB) — Input gain staging to match track loudness before EQ. Double-click resets."></canvas><span>Trim</span></div>
+              <div class="knob-wrap"><canvas class="knob" id="mxHiA" data-tip="High EQ A (>2.5 kHz LR4) — Controls hi-hats & air. Left = full kill; right = +6 dB (Shortcut: 3)."></canvas><span>Hi</span></div>
+              <div class="knob-wrap"><canvas class="knob" id="mxMidA" data-tip="Mid EQ A (250–2500 Hz LR4) — Controls vocals & synth body. Carve to prevent clash (Shortcut: 2)."></canvas><span>Mid</span></div>
+              <div class="knob-wrap"><canvas class="knob" id="mxLoA" data-tip="Low EQ A (<250 Hz LR4) — Controls kick & sub-bass. Cut incoming Lo before mixing two tracks! (Shortcut: 1)."></canvas><span>Lo</span></div>
+            </div>
+            <div class="mx-filt-row">
+              <div class="knob-wrap"><canvas class="knob" id="mxFiltA" data-tip="DJ Filter A — Left = resonant Low-Pass sweep; Center = bypass; Right = resonant High-Pass sweep."></canvas><span>Filter</span></div>
+            </div>
+            <div class="mx-fad-row">
+              <div class="vfader" id="mxFadA" data-tip="Channel Fader A — Audio-taper volume down to -60 dB then off."><div class="vfader-fill"></div><div class="vfader-thumb"></div></div>
+              <canvas class="vmeter" id="mxMeterA" data-tip="Post-Fader Meter A — Live RMS bar + peak-hold tick in dBFS."></canvas>
+            </div>
+          </div>
+
+          <div class="mx-center">
+            <div class="knob-wrap"><canvas class="knob" id="mxMstGain" data-tip="Master Output — Final bus level before the -1 dBFS brickwall lookahead limiter."></canvas><span>Master</span></div>
+            <div class="mx-mmeters">
+              <canvas class="vmeter m" id="mxMeterML" data-tip="Master Left dBFS — Post-limiter stereo left RMS + peak hold."></canvas>
+              <canvas class="vmeter m" id="mxMeterMR" data-tip="Master Right dBFS — Post-limiter stereo right RMS + peak hold."></canvas>
+            </div>
+            <span class="mx-gr" id="mxPeakTxt">-∞ dB</span>
+            <button class="chip mini" id="splitCue" data-tip="Headphone Split-Cue — Routes PFL Cue decks to Left ear and Mono Master to Right ear for real pre-listening.">Split</button>
+          </div>
+
+          <div class="mx-ch b">
+            <div class="mx-knobs">
+              <div class="knob-wrap"><canvas class="knob" id="mxTrimB" data-tip="Trim B (-18 to +12 dB) — Input gain staging for Deck B. Double-click resets."></canvas><span>Trim</span></div>
+              <div class="knob-wrap"><canvas class="knob" id="mxHiB" data-tip="High EQ B (>2.5 kHz LR4) — Controls hi-hats & brilliance (Shortcut: 0)."></canvas><span>Hi</span></div>
+              <div class="knob-wrap"><canvas class="knob" id="mxMidB" data-tip="Mid EQ B (250–2500 Hz LR4) — Controls vocals & leads (Shortcut: 9)."></canvas><span>Mid</span></div>
+              <div class="knob-wrap"><canvas class="knob" id="mxLoB" data-tip="Low EQ B (<250 Hz LR4) — Controls kick & bassline. Swap Lo A ↔ Lo B for clean blends (Shortcut: 8)."></canvas><span>Lo</span></div>
+            </div>
+            <div class="mx-filt-row">
+              <div class="knob-wrap"><canvas class="knob" id="mxFiltB" data-tip="DJ Filter B — Left = Low-Pass; Center = bypass; Right = High-Pass sweep."></canvas><span>Filter</span></div>
+            </div>
+            <div class="mx-fad-row">
+              <canvas class="vmeter" id="mxMeterB" data-tip="Post-Fader Meter B — Live RMS bar + peak-hold tick in dBFS."></canvas>
+              <div class="vfader" id="mxFadB" data-tip="Channel Fader B — Audio-taper volume down to -60 dB then off."><div class="vfader-fill"></div><div class="vfader-thumb"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mx-xf-row">
+          <div class="row"><span class="label">Crossfader</span><span class="label" id="xfVal">center</span></div>
+          <input type="range" id="xf" min="0" max="100" value="50" data-tip="Crossfader — Blends Deck A (left) and Deck B (right). Double-click to center (Shortcuts: ← / →).">
+          <div class="mx-curves" id="curves">
+            <button class="chip mini on" data-curve="power" data-tip="Equal-Power Curve — Constant acoustic power (cos/sin) across center, preventing volume dips during smooth mixes.">Power</button>
+            <button class="chip mini" data-curve="linear" data-tip="Linear Curve — Straight 50/50 sum at center.">Linear</button>
+            <button class="chip mini" data-curve="cut" data-tip="Scratch Cut Curve — Full volume within 4% travel for sharp hip-hop/turntablist cuts.">Cut</button>
+          </div>
+        </div>
+
+        <div class="mx-fx">
+          <div class="mx-fx-row">
+            <div class="chips" id="fxTypes">
+              <button class="chip on" data-fx="echo" data-tip="Echo FX — Tempo-synced stereo ping-pong delay with damped feedback.">Echo</button>
+              <button class="chip" data-fx="reverb" data-tip="Reverb FX — Procedural 1.8 s hall convolution tail.">Verb</button>
+              <button class="chip" data-fx="wash" data-tip="Wash FX — High-pass filtered feedback echo for sweeping outro transitions.">Wash</button>
+            </div>
+            <div class="chips" id="fxAssign">
+              <button class="chip on" data-assign="A" data-tip="Send Deck A post-crossfader audio to FX.">A</button>
+              <button class="chip" data-assign="B" data-tip="Send Deck B post-crossfader audio to FX.">B</button>
+              <button class="chip" data-assign="ALL" data-tip="Send both decks (Master mix) to FX.">Mst</button>
+            </div>
+          </div>
+          <div class="mx-fx-row">
+            <div class="chips" id="fxSub" data-tip="Beat Subdivision — Locks delay time to ¼, ½, ¾, or 1 beat of active deck BPM.">
+              <button class="chip" data-sub="0.25">¼</button>
+              <button class="chip on" data-sub="0.5">½</button>
+              <button class="chip" data-sub="0.75">¾</button>
+              <button class="chip" data-sub="1">1</button>
+            </div>
+            <div class="knob-wrap" style="flex-direction:row;gap:6px"><canvas class="knob" id="mxFxMix" style="width:28px;height:28px" data-tip="FX Wet Mix — Amount of delay/reverb tail blended back into the master bus."></canvas><span>Mix</span></div>
+            <button class="chip accent" id="fxOn" data-tip="FX Send On/Off — Cuts send input cleanly while allowing active delay/reverb tails to ring out.">FX Off</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" id="panelB">
+      <h2><i class="dot"></i>Deck B</h2>
+      <div class="trackname" id="nameB">No track · drop a file or open Crate</div>
+      <div class="deck-meta">
+        <button class="bpm-pill" id="bpmB" data-tip="Tempo (BPM) — Detected tempo scaled by Pitch. Click to switch ×2 / ÷2 octave.">--.-<small>BPM</small></button>
+        <span class="key-pill" id="keyB" data-tip="Musical Key (Camelot) — DSP Chromagram key for harmonic mixing.">--</span>
+        <button class="chip mini" id="syncB" data-tip="Sync B — Matches Deck B tempo & beat phase to Deck A (Shortcut: K).">Sync</button>
+      </div>
+      <canvas class="wave detail" id="detailB" data-tip="Detail Waveform — Bright core = sub-200 Hz bass/kick; dim = mids/highs. White lines = beat grid."></canvas>
+      <canvas class="wave ov" id="ovB" data-tip="Track Overview — Click or drag anywhere to jump/seek through the track."></canvas>
+      <div class="times"><span id="elB">0:00.0</span><span id="remB">-0:00.0</span></div>
+      <div class="btnrow">
+        <button class="play" id="cueB" data-tip="Cue B — Stopped: sets cue & previews while held. Playing: jumps back to cue and stops (Shortcut: /).">Cue</button>
+        <button class="play" id="playB" data-tip="Play / Stop B — Engages direct-drive platter motor with 120 ms inertia (Shortcut: P).">Play</button>
+      </div>
+      <div class="perf-row" id="perfB">
+        <button class="chip hc" data-hc="0" data-tip="Hot Cue 1 — Click to store or jump immediately. Shift+click or right-click to clear.">H1</button>
+        <button class="chip hc" data-hc="1" data-tip="Hot Cue 2 — Click to store or jump immediately. Shift+click or right-click to clear.">H2</button>
+        <button class="chip hc" data-hc="2" data-tip="Hot Cue 3 — Click to store or jump immediately. Shift+click or right-click to clear.">H3</button>
+        <button class="chip bj" data-bj="-4" data-tip="Beat Jump -4 — Jumps backward 4 beats on grid without stopping.">−4</button>
+        <button class="chip bj" data-bj="4" data-tip="Beat Jump +4 — Jumps forward 4 beats on grid without stopping.">+4</button>
+        <button class="chip slip" id="slipB" data-tip="Slip Mode — Background playhead keeps advancing during loops or scratches, snapping back on release.">Slip</button>
+        <button class="chip pfl" id="pflB" data-tip="Headphone Cue (PFL B) — Sends Deck B pre-fader audio to Left ear when Split Cue is enabled.">PFL</button>
+      </div>
+      <div class="loops" id="loopsB" data-tip="Auto-Loop — Snaps a sample-accurate 1, 2, 4, or 8 beat loop to the beat grid. Click again to exit.">
+        <button class="chip" data-loop="1">1</button>
+        <button class="chip" data-loop="2">2</button>
+        <button class="chip" data-loop="4">4</button>
+        <button class="chip" data-loop="8">8</button>
+      </div>
+      <div class="row"><div class="readout" id="rpmB" data-tip="Platter RPM — Live angular speed around 33⅓ RPM base; tied directly to audio playbackRate.">0.0<small>RPM</small></div><div class="label">33⅓ base</div></div>
+      <div class="row"><span class="label">Pitch</span><span class="readout" id="pitchValB" style="font-size:14px">0.0%</span></div>
+      <input type="range" id="pitchB" min="-8" max="8" step="0.1" value="0" data-tip="Pitch Fader B — Varispeed tempo & platter speed adjustment. Double-click to reset to 0.0%.">
+      <div class="chips">
+        <button class="chip" id="loadB" data-tip="Load Local File — Pick MP3, WAV, AAC, FLAC, or OGG from your device.">Load file</button>
+        <button class="chip" id="crateB" data-tip="Open Crate for B — Load built-in Dashboard or offline practice tracks onto Deck B.">Crate</button>
+        <button class="chip" id="rangeB" data-tip="Pitch Range — Cycle slider span: ±8%, ±16%, or ±50%.">±8%</button>
+      </div>
+      <input type="file" id="fileB" accept="audio/*" hidden>
+    </section>
+  </main>
+
+  <footer>
+    <div style="display:flex;flex-direction:column;align-items:center;width:100%">
+      <div id="mobTabs">
+        <button class="chip mini on" data-tab="A">Deck A</button>
+        <button class="chip mini" data-tab="M">Mixer</button>
+        <button class="chip mini" data-tab="B">Deck B</button>
+      </div>
+      <div id="rlBar">
+      <button class="chip mini on" id="rlMode" data-tip="RL AI Mode — Copilot suggests next best move from local Q-learning; Auto-DJ mixes A ↔ B automatically while learning from manual overrides.">RL Copilot</button>
+      <span id="rlMsg">Load tracks or open Crate — RL coach ready.</span>
+      <button class="chip mini" id="rlApply" data-tip="Apply AI Move — Executes the recommended DSP transition and rewards this state-action pair.">Apply</button>
+      <button class="chip mini" id="rlUp" data-tip="Positive Reward (+1.0) — Teaches the local RL agent you liked this move.">👍</button>
+      <button class="chip mini" id="rlDown" data-tip="Negative Reward (-1.0) — Teaches the local RL agent to avoid this move in similar mix states.">👎</button>
+      <span id="rlStats" data-tip="Local Q-Table Updates — Persisted in browser localStorage (zero API keys).">Q:0</span>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div id="tipBox"></div>
+
+<div id="expBanner">
+  <span><b>Experimental Phase:</b> Limited library (drop files or search Archive.org CC). Report bugs via <a href="https://www.linkedin.com/in/dibyajyotee-ghosh-06a24631a/" target="_blank" rel="noopener">LinkedIn</a> · <a href="mailto:ZGODMR@gmail.com">ZGODMR@gmail.com</a> · <a href="#" id="openCreditsLink">Credits</a></span>
+  <button id="expClose" aria-label="Dismiss">&times;</button>
+</div>
+
+<div id="crateModal">
+  <div class="crate-card">
+    <div class="crate-head">
+      <h3>Music Crate</h3>
+      <button class="chip mini" id="crateClose">Close</button>
+    </div>
+    <div class="crate-arc">
+      <input type="search" id="arcQuery" placeholder="Search Archive.org free CC music (EDM, House, DnB)…">
+      <button class="chip mini" id="arcSearch">Search</button>
+      <button class="chip mini" data-arc="electronic dance">EDM</button>
+      <button class="chip mini" data-arc="deep house">House</button>
+      <button class="chip mini" data-arc="drum and bass">DnB</button>
+      <button class="chip mini on" id="crateLocalBtn">Local</button>
+    </div>
+    <div class="crate-url">
+      <input type="url" id="crateUrl" placeholder="Or paste direct CORS audio URL (.mp3 / .wav / .ogg)…">
+      <button class="chip mini" id="urlToA">→ A</button>
+      <button class="chip mini" id="urlToB">→ B</button>
+    </div>
+    <div class="crate-list" id="crateList"></div>
+  </div>
+</div>
+
+<aside id="guideDrawer">
+  <div class="crate-head">
+    <h3>Pro DJ Guide & Credits</h3>
+    <button class="chip mini" id="guideClose">Close</button>
+  </div>
+  <div class="guide-tabs" id="guideTabs">
+    <button class="chip mini on" data-lvl="all">All</button>
+    <button class="chip mini" data-lvl="1">1. Basics</button>
+    <button class="chip mini" data-lvl="2">2. Beatmatch</button>
+    <button class="chip mini" data-lvl="3">3. EQ & Mix</button>
+    <button class="chip mini" data-lvl="4">4. Harmonic</button>
+    <button class="chip mini" data-lvl="5">5. Pro FX</button>
+    <button class="chip mini" data-lvl="credits">Credits</button>
+  </div>
+  <div class="guide-body" id="guideBody"></div>
+</aside>
+
+<script>
+"use strict";
+/* =========================================================
+   BATCH 1 — 3D SCENE + PLATTER PHYSICS
+   ========================================================= */
+
+const BASE_RPM = 100 / 3;                       // 33 1/3 RPM, standard LP speed
+const BASE_OMEGA = BASE_RPM * 2 * Math.PI / 60; // rad/s
+const MOTOR_TAU = 0.12;                         // s, direct-drive spin-up time constant (approx. SL-1200 class)
+
+const DJ = { decks: {}, scene: null, engine: null, frame: [] }; // frame: per-frame hooks, called with dt (s)
+window.DJ = DJ;
+
+const canvas = document.getElementById("scene");
+const engine = new BABYLON.Engine(canvas, true, { antialias: true, preserveDrawingBuffer: false, stencil: true });
+const scene = new BABYLON.Scene(engine);
+scene.clearColor = new BABYLON.Color4(0, 0, 0, 0); // let CSS gradient show through
+DJ.engine = engine; DJ.scene = scene;
+
+/* ---------- Camera: calm, slow, restrained (tuned for Mac trackpad & touch) ---------- */
+const camera = new BABYLON.ArcRotateCamera("cam", -Math.PI / 2, 0.95, 11, new BABYLON.Vector3(0, 0, 0), scene);
+camera.lowerRadiusLimit = 7; camera.upperRadiusLimit = 16;
+camera.lowerBetaLimit = 0.35; camera.upperBetaLimit = 1.25;
+camera.wheelPrecision = 45; camera.panningSensibility = 0;
+camera.inertia = 0.88;
+camera.attachControl(canvas, true);
+
+/* ---------- Light ---------- */
+const hemi = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
+hemi.intensity = 0.55; hemi.groundColor = new BABYLON.Color3(0.05, 0.05, 0.08);
+const key = new BABYLON.DirectionalLight("key", new BABYLON.Vector3(-0.4, -1, 0.5), scene);
+key.intensity = 0.9; key.position = new BABYLON.Vector3(6, 12, -6);
+const shadowGen = new BABYLON.ShadowGenerator(1024, key);
+shadowGen.useBlurExponentialShadowMap = true; shadowGen.blurKernel = 24; shadowGen.darkness = 0.55;
+
+const glow = new BABYLON.GlowLayer("glow", scene, { blurKernelSize: 48 });
+glow.intensity = 0.55;
+
+/* ---------- Adaptive Silicon / FPS Hardware Tier Engine (CPU/GPU optimization) ---------- */
+const DJ_HW = { tier: "high", texSize: 1024 };
+(function initHardwareTier() {
+  const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const saveData = Boolean(conn && conn.saveData);
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let gpu = "";
+  try {
+    const gl = engine._gl;
+    const dbg = gl && gl.getExtension("WEBGL_debug_renderer_info");
+    if (dbg) gpu = (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "").toLowerCase();
+  } catch (_) {}
+  const budgetGpu = /swiftshader|llvmpipe|mali-4|mali-t|mali-g3|mali-g52|adreno \(tm\) 5|adreno \(tm\) 610|powervr/i.test(gpu);
+  const flagship = /apple|m1|m2|m3|m4|rtx|radeon rx|adreno \(tm\) 7|adreno 7/i.test(gpu);
+
+  let tier = "mid";
+  if (reduced || saveData || cores <= 2 || mem <= 2 || budgetGpu) tier = "low";
+  else if ((cores >= 8 && mem >= 6) || flagship) tier = "high";
+
+  DJ_HW.apply = (t) => {
+    DJ_HW.tier = t;
+    const dpr = window.devicePixelRatio || 1;
+    if (t === "high") {
+      engine.setHardwareScalingLevel(1 / Math.min(dpr, 2));
+      glow.intensity = 0.55;
+      if (shadowGen.getShadowMap()) shadowGen.getShadowMap().refreshRate = 1;
+      document.documentElement.style.setProperty("--blur", "28px");
+      DJ_HW.texSize = 1024;
+    } else if (t === "mid") {
+      engine.setHardwareScalingLevel(1 / Math.min(dpr, 1.25));
+      glow.intensity = 0.35;
+      if (shadowGen.getShadowMap()) shadowGen.getShadowMap().refreshRate = 2;
+      document.documentElement.style.setProperty("--blur", "14px");
+      DJ_HW.texSize = 512;
+    } else {
+      engine.setHardwareScalingLevel(1.0);
+      glow.intensity = 0;
+      if (shadowGen.getShadowMap()) shadowGen.getShadowMap().refreshRate = 0;
+      document.documentElement.style.setProperty("--blur", "6px");
+      DJ_HW.texSize = 512;
+    }
+  };
+  DJ_HW.apply(tier);
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(b => {
+      const chk = () => { if (!b.charging && b.level < 0.20 && DJ_HW.tier !== "low") DJ_HW.apply("low"); };
+      chk(); b.addEventListener("levelchange", chk); b.addEventListener("chargingchange", chk);
+    }).catch(() => {});
+  }
+})();
+DJ.hw = DJ_HW;
+
+/* ---------- Materials ---------- */
+function pbr(name, color, metallic, rough) {
+  const m = new BABYLON.PBRMaterial(name, scene);
+  m.albedoColor = color; m.metallic = metallic; m.roughness = rough;
+  return m;
+}
+const matBody  = pbr("body",  new BABYLON.Color3(0.10, 0.10, 0.12), 0.2, 0.55);
+const matMetal = pbr("metal", new BABYLON.Color3(0.72, 0.73, 0.76), 1.0, 0.28);
+const matSlab  = pbr("slab",  new BABYLON.Color3(0.07, 0.07, 0.09), 0.1, 0.7);
+
+/* ---------- Procedural vinyl texture + embedded album cover label ---------- */
+function drawVinylLabel(dt, labelHex, title, meta, img) {
+  const S = dt.getSize().width, g = dt.getContext(), c = S / 2, rLab = c * 0.28;
+  g.save();
+  g.beginPath(); g.arc(c, c, rLab, 0, Math.PI * 2); g.clip();
+  if (img) {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    const sc = Math.max((rLab * 2) / iw, (rLab * 2) / ih);
+    const dw = iw * sc, dh = ih * sc;
+    g.drawImage(img, c - dw / 2, c - dh / 2, dw, dh);
+    g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(c - rLab, c - rLab, rLab * 2, rLab * 2);
+  } else {
+    const grd = g.createRadialGradient(c, c - rLab * 0.3, rLab * 0.1, c, c, rLab);
+    grd.addColorStop(0, labelHex); grd.addColorStop(1, "#181822");
+    g.fillStyle = grd; g.fillRect(c - rLab, c - rLab, rLab * 2, rLab * 2);
+    if (title) {
+      g.fillStyle = "rgba(11,11,15,0.88)";
+      g.font = "600 " + Math.round(S * 0.025) + "px sans-serif";
+      g.textAlign = "center";
+      const t = title.length > 16 ? title.slice(0, 15) + "…" : title;
+      g.fillText(t, c, c - rLab * 0.24);
+      if (meta) {
+        g.font = "500 " + Math.round(S * 0.019) + "px monospace";
+        g.fillText(meta, c, c + rLab * 0.42);
+      }
+    }
+  }
+  g.fillStyle = "rgba(0,0,0,0.38)";
+  g.beginPath(); g.arc(c, c, rLab, 0, Math.PI * 2); g.arc(c, c, c * 0.24, 0, Math.PI * 2, true); g.fill();
+  g.fillStyle = "#0b0b0f"; g.beginPath(); g.arc(c, c, Math.max(4, S * 0.007), 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(c, c - c * 0.19, Math.max(5, S * 0.009), 0, Math.PI * 2); g.fill();
+  g.restore();
+  dt.update();
+}
+
+function makeVinylTexture(name, labelHex) {
+  const S = DJ_HW.texSize || 512;
+  const dt = new BABYLON.DynamicTexture(name, { width: S, height: S }, scene, true);
+  const g = dt.getContext(), c = S / 2;
+  g.fillStyle = "#08080a"; g.fillRect(0, 0, S, S);
+  for (let r = c * 0.30; r < c * 0.96; r += Math.max(1.4, S / 460)) {
+    const band = Math.sin(r * 0.09) * 0.5 + 0.5;
+    const l = 14 + band * 16;
+    g.strokeStyle = "rgb(" + l + "," + l + "," + (l + 4) + ")";
+    g.lineWidth = 1;
+    g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke();
+  }
+  [0.50, 0.66, 0.80].forEach(f => {
+    g.strokeStyle = "#020203"; g.lineWidth = Math.max(2, S / 256);
+    g.beginPath(); g.arc(c, c, c * f, 0, Math.PI * 2); g.stroke();
+  });
+  const grad = g.createConicGradient ? g.createConicGradient(0, c, c) : null;
+  if (grad) {
+    grad.addColorStop(0.00, "rgba(255,255,255,0.00)");
+    grad.addColorStop(0.04, "rgba(255,255,255,0.10)");
+    grad.addColorStop(0.08, "rgba(255,255,255,0.00)");
+    grad.addColorStop(0.50, "rgba(255,255,255,0.00)");
+    grad.addColorStop(0.54, "rgba(255,255,255,0.07)");
+    grad.addColorStop(0.58, "rgba(255,255,255,0.00)");
+    g.fillStyle = grad; g.beginPath(); g.arc(c, c, c * 0.97, 0, Math.PI * 2); g.fill();
+  }
+  drawVinylLabel(dt, labelHex, "", "", null);
+  return dt;
+}
+
+/* ---------- Deck builder ---------- */
+function buildDeck(id, x, accentHex, accent3) {
+  const root = new BABYLON.TransformNode("deck" + id, scene);
+  root.position.x = x;
+
+  // plinth
+  const body = BABYLON.MeshBuilder.CreateBox("body" + id, { width: 4.6, height: 0.35, depth: 4.2 }, scene);
+  body.material = matBody; body.parent = root; body.position.y = 0;
+  body.receiveShadows = true; shadowGen.addShadowCaster(body);
+
+  // platter group (rotates)
+  const platter = new BABYLON.TransformNode("platter" + id, scene);
+  platter.parent = root; platter.position.set(-0.25, 0.2, 0);
+
+  const plate = BABYLON.MeshBuilder.CreateCylinder("plate" + id, { diameter: 3.5, height: 0.14, tessellation: 96 }, scene);
+  plate.material = matMetal; plate.parent = platter;
+
+  // strobe dots on platter rim (50/60 Hz strobe, as on real decks)
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2;
+    const d = BABYLON.MeshBuilder.CreateBox("s" + id + i, { width: 0.035, height: 0.02, depth: 0.05 }, scene);
+    d.position.set(Math.cos(a) * 1.73, 0.071, Math.sin(a) * 1.73);
+    d.rotation.y = -a; d.material = matBody; d.parent = platter;
+  }
+
+  // slipmat + vinyl
+  const mat = new BABYLON.StandardMaterial("vm" + id, scene);
+  const vinylTex = makeVinylTexture("vt" + id, accentHex);
+  mat.diffuseTexture = vinylTex;
+  mat.specularColor = new BABYLON.Color3(0.35, 0.35, 0.4); mat.specularPower = 64;
+  mat.emissiveColor = new BABYLON.Color3(0.03, 0.03, 0.04);
+  const vinyl = BABYLON.MeshBuilder.CreateCylinder("vinyl" + id, { diameter: 3.3, height: 0.04, tessellation: 96, faceUV: [new BABYLON.Vector4(0,0,1,1), new BABYLON.Vector4(0,0,1,1), new BABYLON.Vector4(0,0,1,1)] }, scene);
+  vinyl.material = mat; vinyl.parent = platter; vinyl.position.y = 0.09;
+  plate.metadata = { kind: "platter", id };
+  vinyl.metadata = { kind: "platter", id };
+
+  // spindle
+  const spindle = BABYLON.MeshBuilder.CreateCylinder("sp" + id, { diameter: 0.07, height: 0.2, tessellation: 24 }, scene);
+  spindle.material = matMetal; spindle.parent = platter; spindle.position.y = 0.18;
+
+  // tonearm: pivot post + arm (rotates between rest and play)
+  const pivot = new BABYLON.TransformNode("pivot" + id, scene);
+  pivot.parent = root; pivot.position.set(1.85, 0.2, -1.4);
+  const post = BABYLON.MeshBuilder.CreateCylinder("post" + id, { diameter: 0.32, height: 0.25, tessellation: 32 }, scene);
+  post.material = matMetal; post.parent = pivot; post.position.y = 0.05;
+  const armPivot = new BABYLON.TransformNode("arm" + id, scene);
+  armPivot.parent = pivot; armPivot.position.y = 0.2;
+  const arm = BABYLON.MeshBuilder.CreateCylinder("armTube" + id, { diameter: 0.07, height: 3.0, tessellation: 20 }, scene);
+  arm.material = matMetal; arm.parent = armPivot;
+  arm.rotation.z = Math.PI / 2; arm.position.x = -1.5;
+  const head = BABYLON.MeshBuilder.CreateBox("head" + id, { width: 0.34, height: 0.06, depth: 0.2 }, scene);
+  head.material = matBody; head.parent = armPivot; head.position.set(-3.05, -0.02, 0);
+  const cw = BABYLON.MeshBuilder.CreateCylinder("cw" + id, { diameter: 0.28, height: 0.3, tessellation: 24 }, scene);
+  cw.material = matMetal; cw.parent = armPivot; cw.rotation.z = Math.PI / 2; cw.position.x = 0.45;
+
+  // accent LED ring around the plinth edge
+  const led = BABYLON.MeshBuilder.CreateBox("led" + id, { width: 4.4, height: 0.02, depth: 0.04 }, scene);
+  const lm = new BABYLON.StandardMaterial("lm" + id, scene);
+  lm.emissiveColor = accent3; lm.disableLighting = true;
+  led.material = lm; led.parent = root; led.position.set(0, 0.185, 2.12);
+  glow.addIncludedOnlyMesh(led);
+
+  [plate, vinyl, spindle, post, arm, head, cw].forEach(m => { shadowGen.addShadowCaster(m); m.receiveShadows = true; });
+
+  const deck = {
+    id, root, platter, armPivot, led, lm, vinylTex, labelHex: accentHex, artUrl: null,
+    playing: false,        // motor on
+    omega: 0,              // current angular velocity (rad/s)
+    pitch: 0,              // fractional, -0.50 .. +0.50
+    nudge: 0,              // temporary platter-touch pitch bend
+    angle: 0,              // accumulated platter angle (rad)
+    armAngle: 0.0          // 0 = resting, 1 = on record
+  };
+  DJ.decks[id] = deck;
+  return deck;
+}
+
+const deckA = buildDeck("A", -3.2, "#64d2ff", new BABYLON.Color3(0.39, 0.82, 1.0));
+const deckB = buildDeck("B",  3.2, "#ff9f7a", new BABYLON.Color3(1.0, 0.62, 0.48));
+
+/* ---------- Center mixer slab (geometry only; controls arrive in Batch 4) ---------- */
+const mixer = BABYLON.MeshBuilder.CreateBox("mixer", { width: 2.0, height: 0.3, depth: 4.2 }, scene);
+mixer.material = matSlab; mixer.position.y = 0; mixer.receiveShadows = true; shadowGen.addShadowCaster(mixer);
+
+/* ---------- Floor (soft reflective stage) ---------- */
+const floor = BABYLON.MeshBuilder.CreateGround("floor", { width: 40, height: 40 }, scene);
+floor.position.y = -0.18;
+const fm = pbr("floor", new BABYLON.Color3(0.05, 0.05, 0.07), 0.0, 0.9);
+floor.material = fm; floor.receiveShadows = true;
+
+/* ---------- Physics update (frame-rate independent) ---------- */
+function updateDeck(d, dt) {
+  const target = d.playing ? BASE_OMEGA * (1 + d.pitch + (d.nudge || 0)) : 0;
+  // first-order motor response: omega -> target, time constant MOTOR_TAU
+  d.omega += (target - d.omega) * (1 - Math.exp(-dt / MOTOR_TAU));
+  if (Math.abs(d.omega) < 1e-4 && !d.playing) d.omega = 0;
+  d.angle += d.omega * dt;
+  d.platter.rotation.y = -d.angle; // clockwise seen from above
+  // tonearm swings in while playing
+  const armTarget = d.playing ? 1 : 0;
+  d.armAngle += (armTarget - d.armAngle) * (1 - Math.exp(-dt / 0.45));
+  d.armPivot.rotation.y = -0.05 + d.armAngle * 0.42;
+  // LED breathes while playing
+  const k = d.playing ? 0.75 + 0.25 * Math.sin(performance.now() / 600) : 0.35;
+  d.lm.emissiveColor.scaleInPlace(0); // reset then re-apply base accent
+  const base = d.id === "A" ? [0.39, 0.82, 1.0] : [1.0, 0.62, 0.48];
+  d.lm.emissiveColor.set(base[0] * k, base[1] * k, base[2] * k);
+}
+DJ.rpm = d => Math.abs(d.omega) * 60 / (2 * Math.PI);
+
+/* ---------- UI wiring ---------- */
+function wireDeckUI(d) {
+  const id = d.id;
+  const playBtn = document.getElementById("play" + id);
+  const pitch = document.getElementById("pitch" + id);
+  const pitchVal = document.getElementById("pitchVal" + id);
+  const rpm = document.getElementById("rpm" + id);
+
+  playBtn.addEventListener("click", () => {
+    DJ.togglePlay(d); // defined in Batch 3
+  });
+  pitch.addEventListener("input", () => {
+    d.pitch = parseFloat(pitch.value) / 100;
+    const v = parseFloat(pitch.value);
+    pitchVal.textContent = (v > 0 ? "+" : "") + v.toFixed(1) + "%";
+    // BATCH 3 hooks playbackRate here
+  });
+  pitch.addEventListener("dblclick", () => { pitch.value = 0; pitch.dispatchEvent(new Event("input")); });
+
+  return () => { rpm.firstChild.nodeValue = DJ.rpm(d).toFixed(1); };
+}
+const refreshA = wireDeckUI(deckA);
+const refreshB = wireDeckUI(deckB);
+
+/* ---------- Main loop (visibility pause + closed-loop FPS monitor) ---------- */
+let lastT = performance.now(), fpsSum = 0, fpsCnt = 0, fpsDrops = 0;
+engine.runRenderLoop(() => {
+  if (document.hidden) { lastT = performance.now(); return; }
+  const now = performance.now();
+  const dt = Math.min((now - lastT) / 1000, 0.1);
+  lastT = now;
+  if (fpsDrops < 2 && DJ_HW.tier !== "low") {
+    fpsSum += dt * 1000;
+    if (++fpsCnt >= 40) {
+      const avg = fpsSum / fpsCnt; fpsSum = 0; fpsCnt = 0;
+      if (avg > 27) { fpsDrops++; DJ_HW.apply(DJ_HW.tier === "high" ? "mid" : "low"); }
+    }
+  }
+  updateDeck(deckA, dt);
+  updateDeck(deckB, dt);
+  refreshA(); refreshB();
+  for (const h of DJ.frame) h(dt); // deck audio + waveforms (Batch 3); meters join in Batch 5
+  scene.render();
+});
+window.addEventListener("resize", () => engine.resize());
+
+/* =========================================================
+   BATCH 2 — AUDIO ENGINE
+   Signal path per channel:
+   input → trim → LR4 3-band EQ → DJ filter (LP/HP) → fader → crossfader gain → bus
+   Master: bus → master gain → look-ahead brickwall limiter → output
+   ========================================================= */
+
+// Web Audio biquad LP/HP "Q" is expressed in dB. Butterworth Q = 1/√2 → 20·log10(1/√2) = -3.0103 dB.
+// Two cascaded Butterworth 2nd-order sections = Linkwitz-Riley 4th order (LR4).
+const QB = 20 * Math.log10(Math.SQRT1_2);
+const XO_LOW = 250;    // Hz, low/mid crossover
+const XO_HIGH = 2500;  // Hz, mid/high crossover
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const dbToGain = db => Math.pow(10, db / 20);
+
+/* ---------- Tapers (knob/fader position → gain) ---------- */
+// EQ: 0.5 = 0 dB, 1.0 = +6 dB, <=0.01 = full kill (like a club mixer)
+function eqGain(v) {
+  if (v <= 0.01) return 0;
+  if (v < 0.5) return dbToGain(-60 * Math.pow((0.5 - v) / 0.5, 1.5));
+  return dbToGain(6 * (v - 0.5) / 0.5);
+}
+// Channel fader: 1.0 = 0 dB, audio-taper down to -60 dB, then off
+function faderGain(v) {
+  if (v <= 0.01) return 0;
+  return dbToGain(-60 * Math.pow(1 - v, 2));
+}
+// Crossfader curves, x: 0 = full A, 1 = full B
+function xfGains(x, curve) {
+  if (curve === "linear") return [1 - x, x];
+  if (curve === "cut")    return [clamp((1 - x) / 0.04, 0, 1), clamp(x / 0.04, 0, 1)]; // scratch curve, ~4% travel
+  return [Math.cos(x * Math.PI / 2), Math.sin(x * Math.PI / 2)];                      // equal-power: constant power at every position
+}
+
+/* ---------- Look-ahead brickwall limiter (AudioWorklet) ----------
+   Per sample: required gain g = ceiling/peak (stereo-linked) → sliding minimum over N samples
+   → N-sample moving average (smooth attack, mathematically never exceeds g for any sample
+   inside the window) → release smoothing → applied to the N-1 sample delayed signal.
+   A final hard clip at the ceiling is a safety net only. */
+const LIMITER_SRC = `
+class LookaheadLimiter extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [
+      { name: 'ceiling', defaultValue: 0.8912509, minValue: 0.05, maxValue: 1, automationRate: 'k-rate' },
+      { name: 'release', defaultValue: 0.08, minValue: 0.01, maxValue: 1, automationRate: 'k-rate' }
+    ];
+  }
+  constructor() {
+    super();
+    this.N = Math.max(8, Math.round(sampleRate * 0.005));
+    this.dL = new Float32Array(this.N);
+    this.dR = new Float32Array(this.N);
+    this.mBuf = new Float32Array(this.N).fill(1);
+    // O(1) monotonic-min deque buffers (circular mod N)
+    this.dqIdx = new Int32Array(this.N);
+    this.dqVal = new Float32Array(this.N);
+    this.dqHead = 0; this.dqTail = 0; this.sampleIdx = 0;
+    this.sum = this.N; this.pos = 0; this.prev = 1; this.blocks = 0; this.minGain = 1;
+  }
+  process(inputs, outputs, params) {
+    const inp = inputs[0], out = outputs[0];
+    if (!inp || inp.length === 0 || !out || out.length === 0) return true;
+    const inL = inp[0], inR = inp[1] || inp[0];
+    const outL = out[0], outR = out[1] || out[0];
+    const ceil = params.ceiling[0];
+    const relC = 1 - Math.exp(-1 / (sampleRate * params.release[0]));
+    const N = this.N;
+    for (let i = 0; i < inL.length; i++) {
+      const l = inL[i], r = inR[i];
+      const pk = Math.max(Math.abs(l), Math.abs(r));
+      const g = pk > ceil ? ceil / pk : 1;
+      const p = this.pos, s = this.sampleIdx++;
+      while (this.dqTail > this.dqHead && this.dqVal[(this.dqTail - 1) % N] >= g) this.dqTail--;
+      const tSlot = this.dqTail % N;
+      this.dqIdx[tSlot] = s; this.dqVal[tSlot] = g; this.dqTail++;
+      if (this.dqIdx[this.dqHead % N] <= s - N) this.dqHead++;
+      const m = this.dqVal[this.dqHead % N];
+      this.sum += m - this.mBuf[p]; this.mBuf[p] = m;
+      const avg = this.sum / N;
+      const gain = avg < this.prev ? avg : this.prev + (avg - this.prev) * relC;
+      this.prev = gain;
+      if (gain < this.minGain) this.minGain = gain;
+      this.dL[p] = l; this.dR[p] = r;
+      const q = (p + 1) % N;
+      const ol = this.dL[q] * gain, or = this.dR[q] * gain;
+      outL[i] = ol > ceil ? ceil : (ol < -ceil ? -ceil : ol);
+      if (outR !== outL) outR[i] = or > ceil ? ceil : (or < -ceil ? -ceil : or);
+      this.pos = q;
+    }
+    if (++this.blocks >= 8) {
+      this.port.postMessage({ gr: -20 * Math.log10(this.minGain) });
+      this.blocks = 0; this.minGain = 1;
+    }
+    return true;
+  }
+}
+registerProcessor('lookahead-limiter', LookaheadLimiter);
+`;
+
+/* ---------- Latency-compensated clock ----------
+   getOutputTimestamp() pairs an audio-context time with the performance.now() time at which
+   that audio is actually leaving the speakers, so it already includes output latency.
+   Anything scheduled at context time T is HEARD when heardTime() reaches T. */
+const clock = {
+  ctx: null,
+  _ref() {
+    const c = this.ctx;
+    if (c && c.getOutputTimestamp) {
+      const t = c.getOutputTimestamp();
+      if (t && t.contextTime > 0 && t.performanceTime > 0) return t;
+    }
+    return null;
+  },
+  heardTime() {                 // context time currently coming out of the speakers
+    const c = this.ctx, t = this._ref();
+    if (t) return t.contextTime + (performance.now() - t.performanceTime) / 1000;
+    return c.currentTime - (c.outputLatency || 0) - (c.baseLatency || 0);
+  },
+  perfToCtx(perfMs) {           // context time at which a sound will be heard at wall-clock perfMs
+    const c = this.ctx, t = this._ref();
+    if (t) return t.contextTime + (perfMs - t.performanceTime) / 1000;
+    return c.currentTime + (perfMs - performance.now()) / 1000 - (c.outputLatency || 0) - (c.baseLatency || 0);
+  },
+  latencyMs() { return Math.max(0, (this.ctx.currentTime - this.heardTime()) * 1000); }
+};
+
+/* ---------- Channel strip ---------- */
+function biq(ctx, type, f, q) {
+  const b = ctx.createBiquadFilter();
+  b.type = type; b.frequency.value = f; b.Q.value = q;
+  return b;
+}
+
+function buildChannel(ctx, id, bus, fxIn, pflBus, assign) {
+  const g = () => ctx.createGain();
+  const input = g(), trim = g(), eqOut = g(), fader = g(), xf = g(), fxSend = g(), pfl = g();
+  const gLow = g(), gMid = g(), gHigh = g();
+
+  // 3-way LR4 split: low = LP4(f1) + allpass(f2) phase match; rest = HP4(f1) → mid = LP4(f2), high = HP4(f2)
+  const lowA = biq(ctx, "lowpass", XO_LOW, QB),  lowB = biq(ctx, "lowpass", XO_LOW, QB);
+  const lowAP = biq(ctx, "allpass", XO_HIGH, Math.SQRT1_2); // allpass Q is linear (not dB)
+  const hiA = biq(ctx, "highpass", XO_LOW, QB),  hiB = biq(ctx, "highpass", XO_LOW, QB);
+  const midA = biq(ctx, "lowpass", XO_HIGH, QB), midB = biq(ctx, "lowpass", XO_HIGH, QB);
+  const highA = biq(ctx, "highpass", XO_HIGH, QB), highB = biq(ctx, "highpass", XO_HIGH, QB);
+
+  const top = Math.min(20000, ctx.sampleRate * 0.45);
+  const fLP = biq(ctx, "lowpass", top, QB), fHP = biq(ctx, "highpass", 20, QB);
+
+  const meter = ctx.createAnalyser(); meter.fftSize = 2048; meter.smoothingTimeConstant = 0;
+
+  input.connect(trim);
+  trim.connect(lowA); lowA.connect(lowB); lowB.connect(lowAP); lowAP.connect(gLow);
+  trim.connect(hiA); hiA.connect(hiB);
+  hiB.connect(midA); midA.connect(midB); midB.connect(gMid);
+  hiB.connect(highA); highA.connect(highB); highB.connect(gHigh);
+  gLow.connect(eqOut); gMid.connect(eqOut); gHigh.connect(eqOut);
+  eqOut.connect(fLP); fLP.connect(fHP); fHP.connect(fader);
+  fader.connect(meter);            // post-fader tap for meters (Batch 5)
+  fader.connect(xf); xf.connect(bus);
+  fxSend.gain.value = 0; xf.connect(fxSend); fxSend.connect(fxIn);
+  pfl.gain.value = 0; fHP.connect(pfl); pfl.connect(pflBus);
+
+  const ramp = (param, v, tau) => param.setTargetAtTime(v, ctx.currentTime, tau || 0.012);
+  const bandGain = { low: gLow, mid: gMid, high: gHigh };
+
+  const ch = {
+    id, assign, input, meter, xf, fxSend, pfl,
+    state: { trimDb: 0, eq: { low: 0.5, mid: 0.5, high: 0.5 }, filter: 0, fader: 0.85, pfl: false },
+    paths: { low: [lowA, lowB, lowAP], mid: [hiA, hiB, midA, midB], high: [hiA, hiB, highA, highB] },
+    setTrimDb(db) { this.state.trimDb = db; ramp(trim.gain, dbToGain(clamp(db, -18, 12))); },
+    setEQ(band, v) { this.state.eq[band] = v; ramp(bandGain[band].gain, eqGain(clamp(v, 0, 1))); },
+    // DJ filter: -1 = low-pass sweep (20 kHz → 200 Hz), 0 = bypass, +1 = high-pass sweep (20 Hz → 8 kHz)
+    setFilter(v) {
+      v = clamp(v, -1, 1); this.state.filter = v;
+      const a = clamp((Math.abs(v) - 0.03) / 0.97, 0, 1);
+      const lpF = v < 0 ? top * Math.pow(200 / top, a) : top;
+      const hpF = v > 0 ? 20 * Math.pow(8000 / 20, a) : 20;
+      ramp(fLP.frequency, lpF, 0.01); ramp(fHP.frequency, hpF, 0.01);
+      ramp(fLP.Q, QB + (v < 0 ? 3 * a : 0), 0.01); ramp(fHP.Q, QB + (v > 0 ? 3 * a : 0), 0.01);
+    },
+    setFader(v) { this.state.fader = v; ramp(fader.gain, faderGain(clamp(v, 0, 1))); },
+    setPFL(on) { this.state.pfl = Boolean(on); ramp(pfl.gain, on ? 1 : 0, 0.01); }
+  };
+  ch.setFader(ch.state.fader);
+  return ch;
+}
+
+function makeReverbIR(ctx, dur = 1.8) {
+  const len = Math.floor(ctx.sampleRate * dur), pre = Math.floor(ctx.sampleRate * 0.012);
+  const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c); let lp = 0;
+    for (let i = pre; i < len; i++) {
+      const t = (i - pre) / ctx.sampleRate;
+      const env = Math.exp(-t / 0.42) * (1 - Math.exp(-t / 0.008));
+      const n = Math.random() * 2 - 1;
+      lp += 0.35 * (n - lp);
+      d[i] = lp * env * 0.35;
+    }
+  }
+  return ir;
+}
+
+/* ---------- Engine ---------- */
+const audio = {
+  ctx: null, ready: false, channels: {}, bus: null, master: null, meter: null, meterL: null, meterR: null,
+  limiterType: "none", limiterGR: 0, limiterNode: null, masterDb: -1.5, splitCue: false,
+  xfader: 0.5, curve: "power", xo: { maxDevDb: 0, atHz: 0 }, _p: null, _gates: null,
+  fx: { type: "echo", assign: "A", sub: 0.5, mix: 0.45, on: false, input: null, nodes: null },
+
+  init() {
+    if (this._p) return this._p;
+    this._p = (async () => {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC({ latencyHint: "interactive" });
+      if (ctx.state === "suspended") await ctx.resume();
+      this.ctx = ctx; clock.ctx = ctx;
+
+      const bus = ctx.createGain();
+      const master = ctx.createGain(); master.gain.value = dbToGain(this.masterDb);
+      bus.connect(master);
+
+      // FX send/return rack (Echo ping-pong, Convolution Reverb, Wash HP+Echo) -> bus
+      const fxIn = ctx.createGain(), fxWet = ctx.createGain(); fxWet.gain.value = this.fx.mix;
+      const fxEchoGain = ctx.createGain(), fxVerbGain = ctx.createGain();
+      const dL = ctx.createDelay(2.0), dR = ctx.createDelay(2.0);
+      const fb = ctx.createGain(), damp = biq(ctx, "lowpass", 3400, QB), washHP = biq(ctx, "highpass", 20, QB);
+      const merger = ctx.createChannelMerger(2);
+      fb.gain.value = 0.46; dL.delayTime.value = 0.25; dR.delayTime.value = 0.25;
+      fxIn.connect(washHP);
+      washHP.connect(dL); dL.connect(merger, 0, 0); dL.connect(damp); damp.connect(dR);
+      dR.connect(merger, 0, 1); dR.connect(fb); fb.connect(dL);
+      merger.connect(fxEchoGain); fxEchoGain.connect(fxWet);
+      const conv = ctx.createConvolver(); conv.buffer = makeReverbIR(ctx);
+      fxIn.connect(conv); conv.connect(fxVerbGain); fxVerbGain.connect(fxWet);
+      fxWet.connect(bus);
+      this.fx.input = fxIn;
+      this.fx.nodes = { fxWet, fxEchoGain, fxVerbGain, dL, dR, fb, washHP };
+
+      let lim;
+      try {
+        if (!ctx.audioWorklet) throw new Error("no audioWorklet");
+        // data: URL avoids Chrome's `Not allowed to load local resource: blob:null/...` on file://
+        const dataUrl = "data:text/javascript;base64," + btoa(LIMITER_SRC);
+        try {
+          await ctx.audioWorklet.addModule(dataUrl);
+        } catch (_) {
+          const blobUrl = URL.createObjectURL(new Blob([LIMITER_SRC], { type: "application/javascript" }));
+          try { await ctx.audioWorklet.addModule(blobUrl); } finally { URL.revokeObjectURL(blobUrl); }
+        }
+        lim = new AudioWorkletNode(ctx, "lookahead-limiter", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+        lim.port.onmessage = e => { this.limiterGR = e.data.gr; };
+        this.limiterType = "look-ahead limiter 5 ms";
+      } catch (err) {
+        console.warn("Worklet limiter unavailable, using compressor fallback:", err);
+        lim = ctx.createDynamicsCompressor();
+        lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+        this.limiterType = "compressor-limiter (fallback)";
+      }
+      this.limiterNode = lim;
+      master.connect(lim);
+      const meter = ctx.createAnalyser(); meter.fftSize = 2048; meter.smoothingTimeConstant = 0;
+      const splitter = ctx.createChannelSplitter(2);
+      const meterL = ctx.createAnalyser(); meterL.fftSize = 1024; meterL.smoothingTimeConstant = 0;
+      const meterR = ctx.createAnalyser(); meterR.fftSize = 1024; meterR.smoothingTimeConstant = 0;
+      lim.connect(meter); lim.connect(splitter);
+      splitter.connect(meterL, 0); splitter.connect(meterR, 1);
+
+      // Stereo output vs Headphone Split-Cue (Left = PFL Cue, Right = Mono Master)
+      const pflBus = ctx.createGain(), stereoGate = ctx.createGain(), splitGate = ctx.createGain();
+      const masterMono = ctx.createGain(), splitMerger = ctx.createChannelMerger(2);
+      masterMono.gain.value = 0.5;
+      stereoGate.gain.value = this.splitCue ? 0 : 1;
+      splitGate.gain.value = this.splitCue ? 1 : 0;
+      lim.connect(stereoGate); stereoGate.connect(ctx.destination);
+      splitter.connect(masterMono, 0); splitter.connect(masterMono, 1);
+      pflBus.connect(splitMerger, 0, 0);
+      masterMono.connect(splitMerger, 0, 1);
+      splitMerger.connect(splitGate); splitGate.connect(ctx.destination);
+      this._gates = { stereoGate, splitGate };
+
+      this.bus = bus; this.master = master; this.meter = meter; this.meterL = meterL; this.meterR = meterR;
+      this.channels.A = buildChannel(ctx, "A", bus, fxIn, pflBus, "A");
+      this.channels.B = buildChannel(ctx, "B", bus, fxIn, pflBus, "B");
+      this.xo = this.verifyCrossover();
+      this.ready = true;
+      this.applyXf(true);
+      this.applyFX(true);
+    })();
+    return this._p;
+  },
+
+  setMasterDb(db) { this.masterDb = clamp(db, -60, 6); if (this.ready) this.master.gain.setTargetAtTime(dbToGain(this.masterDb), this.ctx.currentTime, 0.012); },
+  setSplitCue(on) {
+    this.splitCue = Boolean(on);
+    if (!this.ready || !this._gates) return;
+    const t = this.ctx.currentTime;
+    this._gates.stereoGate.gain.setTargetAtTime(on ? 0 : 1, t, 0.01);
+    this._gates.splitGate.gain.setTargetAtTime(on ? 1 : 0, t, 0.01);
+  },
+  applyFX(instant) {
+    if (!this.ready) return;
+    const f = this.fx, n = f.nodes, t = this.ctx.currentTime;
+    const set = (p, v) => instant ? p.setValueAtTime(v, t) : p.setTargetAtTime(v, t, 0.015);
+    for (const id of ["A", "B"]) {
+      const send = f.on && (f.assign === "ALL" || f.assign === id) ? 1 : 0;
+      set(this.channels[id].fxSend.gain, send);
+    }
+    set(n.fxWet.gain, f.mix);
+    set(n.fxEchoGain.gain, f.type === "reverb" ? 0 : 1);
+    set(n.fxVerbGain.gain, f.type === "reverb" ? 1 : 0);
+    set(n.washHP.frequency, f.type === "wash" ? 550 : 20);
+    set(n.fb.gain, f.type === "wash" ? 0.58 : 0.45);
+    const dA = DJ.decks.A, dB = DJ.decks.B;
+    const srcDeck = f.assign === "B" ? dB : f.assign === "A" ? dA : (dA.playing ? dA : dB);
+    const bpm = (srcDeck && srcDeck.bpm > 0 ? srcDeck.bpm * (1 + srcDeck.pitch) : 124);
+    const delayT = clamp((60 / bpm) * f.sub, 0.04, 1.8);
+    set(n.dL.delayTime, delayT);
+    set(n.dR.delayTime, delayT);
+  },
+  setCrossfader(x) { this.xfader = clamp(x, 0, 1); this.applyXf(); },
+  setCurve(c) { this.curve = c; this.applyXf(); },
+  applyXf(instant) {
+    if (!this.ready) return;
+    const [gA, gB] = xfGains(this.xfader, this.curve);
+    const t = this.ctx.currentTime;
+    for (const id of ["A", "B"]) {
+      const ch = this.channels[id], v = ch.assign === "A" ? gA : ch.assign === "B" ? gB : 1;
+      if (instant) ch.xf.gain.setValueAtTime(v, t); else ch.xf.gain.setTargetAtTime(v, t, 0.005);
+    }
+  },
+
+  // Proof, not a promise: sums the complex frequency responses of the three EQ paths
+  // (neutral settings) and reports the worst deviation from flat across 20 Hz–20 kHz.
+  verifyCrossover() {
+    const ch = this.channels.A, n = 512, f = new Float32Array(n);
+    for (let i = 0; i < n; i++) f[i] = 20 * Math.pow(1000, i / (n - 1));
+    const sRe = new Float64Array(n), sIm = new Float64Array(n);
+    for (const key of ["low", "mid", "high"]) {
+      const re = new Float64Array(n).fill(1), im = new Float64Array(n);
+      for (const node of ch.paths[key]) {
+        const m = new Float32Array(n), p = new Float32Array(n);
+        node.getFrequencyResponse(f, m, p);
+        for (let i = 0; i < n; i++) {
+          const a = m[i] * Math.cos(p[i]), b = m[i] * Math.sin(p[i]);
+          const r = re[i] * a - im[i] * b; im[i] = re[i] * b + im[i] * a; re[i] = r;
+        }
+      }
+      for (let i = 0; i < n; i++) { sRe[i] += re[i]; sIm[i] += im[i]; }
+    }
+    let worst = 0, at = 0;
+    for (let i = 0; i < n; i++) {
+      const db = 20 * Math.log10(Math.hypot(sRe[i], sIm[i]));
+      if (Math.abs(db) > Math.abs(worst)) { worst = db; at = f[i]; }
+    }
+    return { maxDevDb: worst, atHz: at };
+  }
+};
+DJ.audio = audio; DJ.clock = clock;
+
+/* ---------- Test signal: synthesized beat, scheduled on the audio clock (look-ahead scheduler) ----------
+   Lets you verify EQ kills, filter, faders and crossfader before real tracks arrive in Batch 3.
+   A = kick + clap (lows/mids).  B = hats + bass (highs/lows). */
+const tests = { A: null, B: null };
+let noiseBuf = null;
+function getNoise(ctx) {
+  if (noiseBuf) return noiseBuf;
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+function voiceKick(ctx, dest, t) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+  g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.42);
+}
+function voiceNoise(ctx, dest, t, type, freq, level, dur) {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = getNoise(ctx); f.type = type; f.frequency.value = freq; f.Q.value = type === "bandpass" ? 1.2 : 0.7;
+  g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+function voiceBass(ctx, dest, t) {
+  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o.type = "sawtooth"; o.frequency.value = 55; f.type = "lowpass"; f.frequency.value = 220;
+  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(f); f.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.32);
+}
+function startTest(id) {
+  stopTest(id);
+  const ctx = audio.ctx, dest = audio.channels[id].input, spb = 60 / 124 / 2; // 124 BPM, 8th-note grid
+  let t = ctx.currentTime + 0.06, n = 0;
+  const pump = () => {
+    while (t < ctx.currentTime + 0.12) {             // 120 ms look-ahead, 25 ms timer
+      if (id === "A") {
+        if (n % 2 === 0) voiceKick(ctx, dest, t);
+        if (n % 4 === 2) voiceNoise(ctx, dest, t, "bandpass", 1500, 0.5, 0.15);
+      } else {
+        if (n % 2 === 1) voiceNoise(ctx, dest, t, "highpass", 8000, 0.35, 0.05);
+        if (n % 8 === 3) voiceBass(ctx, dest, t);
+      }
+      t += spb; n++;
+    }
+  };
+  tests[id] = setInterval(pump, 25); pump();
+}
+function stopTest(id) { if (tests[id]) { clearInterval(tests[id]); tests[id] = null; } }
+
+/* ---------- Wiring: start on first gesture (browser autoplay policy), status line, engine-check UI ---------- */
+const statusEl = document.getElementById("status");
+function refreshStatus() {
+  if (!audio.ready) { statusEl.textContent = `gpu: ${DJ_HW.tier} · audio: tap anywhere to start`; return; }
+  statusEl.textContent = `${(audio.ctx.sampleRate / 1000).toFixed(1)} kHz · ${audio.limiterType} · ${clock.latencyMs().toFixed(0)} ms · LR4 ±${Math.abs(audio.xo.maxDevDb).toFixed(3)} dB · ${DJ_HW.tier}`;
+}
+async function ensureAudio() {
+  if (audio.ready) { if (audio.ctx.state === "suspended") audio.ctx.resume(); return true; }
+  try { await audio.init(); refreshStatus(); return true; }
+  catch (e) { console.error(e); statusEl.textContent = "audio: failed to start (" + e.message + ")"; return false; }
+}
+document.addEventListener("pointerdown", ensureAudio, { once: true });
+document.addEventListener("keydown", ensureAudio, { once: true });
+setInterval(refreshStatus, 1000); refreshStatus();
+
+["A", "B"].forEach(id => {
+  const btn = document.getElementById("test" + id);
+  btn.addEventListener("click", async () => {
+    if (!(await ensureAudio())) return;
+    const on = !tests[id];
+    if (on) startTest(id); else stopTest(id);
+    btn.classList.toggle("on", on);
+  });
+});
+/* =========================================================
+   BATCH 3 — DECKS: load, transport, cue, pitch-tied playback, waveforms
+   One physical truth drives everything: playback rate = platter angular velocity / nominal
+   (33 1/3 RPM). Pitch fader, motor start-up and wind-down are therefore all audible,
+   exactly like a real turntable.
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const FINE_BPS = 200;          // waveform resolution: 200 bins per second (5 ms)
+const DETAIL_WIN = 6;          // seconds shown in the scrolling waveform
+const CUE_COLOR = "#ffb340";
+
+function fmtTime(s) {
+  const t = Math.max(0, Math.floor(s * 10)), m = Math.floor(t / 600), sec = Math.floor((t % 600) / 10);
+  return m + ":" + (sec < 10 ? "0" : "") + sec + "." + (t % 10);
+}
+
+/* ---------- Per-deck state + UI handles ---------- */
+const DECK_UI = {};
+["A", "B"].forEach(id => {
+  const d = DJ.decks[id];
+  Object.assign(d, {
+    buf: null, src: null, srcGain: null, dur: 0, name: "",
+    pos: 0,            // track position (s) at the audio-context clock
+    cue: 0, cueing: false,
+    bpm: 0, beat0: 0, key: null, introEnd: 0, outroStart: 0,
+    slip: false, slipActive: false, slipPos: 0,
+    hotCues: [null, null, null], _dKey: "", _oKey: "",
+    loop: { active: false, start: 0, end: 0, beats: 0, entered: false },
+    lastCt: 0, lastRate: 0,
+    wave: null, ovCache: null, ovKey: "", heard: 0,
+    accent: id === "A" ? [100, 210, 255] : [255, 159, 122]
+  });
+  DECK_UI[id] = {
+    name: $("name" + id), detail: $("detail" + id), ov: $("ov" + id), el: $("el" + id), rem: $("rem" + id),
+    play: $("play" + id), cue: $("cue" + id), load: $("load" + id), file: $("file" + id), range: $("range" + id),
+    panel: $("panel" + id), pitch: $("pitch" + id), bpm: $("bpm" + id), key: $("key" + id), sync: $("sync" + id),
+    loops: $("loops" + id), perf: $("perf" + id), pfl: $("pfl" + id), slip: $("slip" + id),
+    elTxt: "", remTxt: "", bpmTxt: ""
+  };
+});
+
+/* ---------- Audio source management (one-shot nodes, 2 ms de-click fades) ---------- */
+function startSource(d) {
+  const ctx = audio.ctx, ch = audio.channels[d.id];
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = d.buf;
+  s.playbackRate.value = Math.max(0.01, d.omega / BASE_OMEGA);
+  if (d.loop.active && d.loop.end > d.loop.start + 0.01) {
+    const len = d.loop.end - d.loop.start;
+    if (d.pos >= d.loop.end) d.pos = d.loop.start + ((d.pos - d.loop.start) % len);
+    if (d.pos >= d.loop.start) d.loop.entered = true;
+    s.loop = true; s.loopStart = d.loop.start; s.loopEnd = d.loop.end;
+  }
+  g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, 0.002);
+  s.connect(g); g.connect(ch.input);
+  s.onended = () => {
+    try { s.disconnect(); g.disconnect(); } catch (e) {}
+    if (d.src === s) { d.src = null; if (d.pos > d.dur - 0.25) d.pos = d.dur; }
+  };
+  s.start(0, clamp(d.pos, 0, Math.max(0, d.dur - 0.001)));
+  d.src = s; d.srcGain = g; d.lastCt = ctx.currentTime; d.lastRate = s.playbackRate.value;
+}
+function stopSource(d) {
+  if (!d.src) return;
+  const s = d.src, g = d.srcGain, t = audio.ctx.currentTime;
+  d.src = null; d.srcGain = null;
+  g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.002);
+  try { s.stop(t + 0.02); } catch (e) {}
+}
+
+/* ---------- UI state ---------- */
+function setPlayUI(d) {
+  const U = DECK_UI[d.id], on = d.playing && !d.cueing;
+  U.play.classList.toggle("on", on);
+  U.play.textContent = on ? "Stop" : "Play";
+  U.cue.classList.toggle("held", d.cueing);
+}
+
+/* ---------- Transport ---------- */
+DJ.togglePlay = async function (d) {
+  if (!(await ensureAudio())) return;
+  if (d.cueing) { d.cueing = false; d.playing = true; setPlayUI(d); return; }  // CDJ behaviour: Play while cue-previewing latches playback
+  if (!d.buf) { d.playing = !d.playing; setPlayUI(d); return; }                 // no track: platter just spins
+  if (!d.playing && d.pos >= d.dur - 0.05) d.pos = d.cue;                       // finished track: restart from cue
+  d.playing = !d.playing;
+  setPlayUI(d);
+};
+// CDJ-style cue:
+//  stopped → press sets the cue point here and previews while held; release returns to cue and stops
+//  playing → press jumps back to the cue point and stops
+function cueDown(d) {
+  if (!d.buf) return;
+  if (d.playing && !d.cueing) { stopSource(d); d.playing = false; d.pos = d.cue; }
+  else if (!d.playing) { d.cue = d.pos; d.cueing = true; d.playing = true; }
+  setPlayUI(d);
+}
+function cueUp(d) {
+  if (!d.cueing) return;
+  d.cueing = false; d.playing = false; stopSource(d); d.pos = d.cue; setPlayUI(d);
+}
+function seekTo(d, t) {
+  if (!d.buf) return;
+  d.pos = clamp(t, 0, d.dur);
+  stopSource(d);   // the frame tick restarts the source at the new position if the platter is running
+}
+
+/* ---------- Per-frame deck tick: platter speed → playback rate, position integration ---------- */
+function tickDeck(d, dt) {
+  if (audio.ready && d.buf) {
+    const ctx = audio.ctx, now = ctx.currentTime, rate = d.omega / BASE_OMEGA;
+    if (d.src) { d.pos += d.lastRate * (now - d.lastCt); d.lastCt = now; }          // integrate position on the audio clock
+    if (d.slip && d.playing) {
+      if (d.slipActive) d.slipPos = clamp(d.slipPos + rate * dt, 0, d.dur);
+      else d.slipPos = d.pos;
+    }
+    if (d.loop.active && d.loop.end > d.loop.start + 0.01) {
+      const len = d.loop.end - d.loop.start;
+      if (d.pos >= d.loop.start) d.loop.entered = true;
+      if (d.loop.entered && d.pos >= d.loop.end) d.pos = d.loop.start + ((d.pos - d.loop.start) % len);
+    }
+    if (!d.src && d.playing && rate > 0.02 && d.pos < d.dur - 0.05) startSource(d);
+    else if (d.src && !d.playing && rate < 0.02) stopSource(d);                     // vinyl-stop finished
+    if (d.src) { d.src.playbackRate.setTargetAtTime(Math.max(rate, 0.001), now, 0.008); d.lastRate = rate; }
+    if (d.pos >= d.dur) {                                                           // end of track
+      stopSource(d); d.pos = d.dur;
+      if (d.playing) { d.playing = false; d.cueing = false; d.slipActive = false; setPlayUI(d); }
+    }
+    // what you SEE is what you HEAR: shift by output latency, scaled by current speed
+    let h = d.pos - clock.latencyMs() / 1000 * rate;
+    if (d.loop.active && d.loop.entered && d.loop.end > d.loop.start + 0.01 && h < d.loop.start) {
+      const len = d.loop.end - d.loop.start;
+      h = d.loop.start + (((h - d.loop.start) % len + len) % len);
+    }
+    d.heard = clamp(h, 0, d.dur);
+  } else d.heard = d.pos;
+
+  const U = DECK_UI[d.id];
+  const el = fmtTime(d.heard), rem = "-" + fmtTime(d.dur - d.heard);
+  if (el !== U.elTxt) { U.elTxt = el; U.el.textContent = el; }
+  if (rem !== U.remTxt) { U.remTxt = rem; U.rem.textContent = rem; }
+  drawDetail(d); drawOverview(d);
+}
+DJ.frame.push(dt => { tickDeck(DJ.decks.A, dt); tickDeck(DJ.decks.B, dt); });
+
+/* ---------- DSP BPM + beat-phase detection (onset flux + autocorrelation + comb phase) ---------- */
+function detectBPM(all, low, n) {
+  if (n < FINE_BPS * 4) return { bpm: 0, beat0: 0 };
+  const m = Math.floor(n / 2); // 100 Hz onset detection rate
+  const odf = new Float32Array(m);
+  for (let i = 1; i < m; i++) {
+    const dL = low[i * 2] - low[(i - 1) * 2], dA = all[i * 2] - all[(i - 1) * 2];
+    const f = 0.72 * (dL > 0 ? dL : 0) + 0.28 * (dA > 0 ? dA : 0);
+    odf[i] = f;
+  }
+  // subtract local adaptive mean (±0.2 s)
+  const rad = 20, clean = new Float32Array(m);
+  let run = 0;
+  for (let i = 0; i < Math.min(rad, m); i++) run += odf[i];
+  for (let i = 0; i < m; i++) {
+    if (i + rad < m) run += odf[i + rad];
+    if (i - rad - 1 >= 0) run -= odf[i - rad - 1];
+    const cnt = Math.min(m - 1, i + rad) - Math.max(0, i - rad) + 1;
+    const v = odf[i] - run / cnt;
+    clean[i] = v > 0 ? v : 0;
+  }
+  const s0 = Math.min(Math.floor(m * 0.15), Math.max(0, m - 6000));
+  const L = Math.min(6000, m - s0);
+  if (L < 300) return { bpm: 0, beat0: 0 };
+  const acf = lag => {
+    let sum = 0;
+    const lim = s0 + L - Math.ceil(lag) - 1;
+    const k0 = Math.floor(lag), fr = lag - k0;
+    for (let i = s0; i < lim; i++) {
+      const v = clean[i + k0] * (1 - fr) + clean[i + k0 + 1] * fr;
+      sum += clean[i] * v;
+    }
+    return sum;
+  };
+  let bestLag = 48, bestScore = -1;
+  for (let lag = 32; lag <= 93; lag++) {
+    const bpm = 6000 / lag;
+    const prior = 1 + 0.25 * Math.exp(-Math.pow((bpm - 124) / 28, 2));
+    const sc = (acf(lag) + 0.5 * acf(lag * 2)) * prior;
+    if (sc > bestScore) { bestScore = sc; bestLag = lag; }
+  }
+  let fineLag = bestLag, fineBest = -1;
+  for (let dl = -1.5; dl <= 1.501; dl += 0.05) {
+    const lag = bestLag + dl;
+    if (lag < 30 || lag > 95) continue;
+    const sc = acf(lag);
+    if (sc > fineBest) { fineBest = sc; fineLag = lag; }
+  }
+  let bpm = 6000 / fineLag;
+  while (bpm < 78) bpm *= 2;
+  while (bpm > 158) bpm /= 2;
+  const periodBins = (60 / bpm) * FINE_BPS;
+  let bestPhi = 0, bestComb = -1;
+  for (let k = 0; k < 48; k++) {
+    const phi = (k / 48) * periodBins;
+    let c = 0;
+    for (let p = phi; p < n - 2; p += periodBins) {
+      const idx = Math.floor(p), frac = p - idx;
+      const dl = (low[idx + 1] - low[idx]) * (1 - frac) + (low[idx + 2] - low[idx + 1]) * frac;
+      c += (dl > 0 ? dl : 0) + low[idx] * 0.35;
+    }
+    if (c > bestComb) { bestComb = c; bestPhi = phi; }
+  }
+  return { bpm: Math.round(bpm * 20) / 20, beat0: bestPhi / FINE_BPS };
+}
+
+/* ---------- DSP Chromagram Musical Key Detection (Krumhansl-Schmuckler -> Camelot) ---------- */
+const KS_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+const KS_MIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+const NOTE_NAMES = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const CAM_MAJ = ["8B","3B","10B","5B","12B","7B","2B","9B","4B","11B","6B","1B"];
+const CAM_MIN = ["5A","12A","7A","2A","9A","4A","11A","6A","1A","8A","3A","10A"];
+
+function detectKey(buf) {
+  const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0;
+  const sr = buf.sampleRate, stride = Math.max(1, Math.floor(sr / 11025)), fs = sr / stride;
+  const winSamp = Math.floor(fs * 0.2), start = Math.floor(c0.length * 0.22);
+  const chroma = new Float64Array(12);
+  const frames = Math.min(24, Math.floor((c0.length - start) / (winSamp * stride)));
+  if (frames < 2) return null;
+  for (let fr = 0; fr < frames; fr++) {
+    const base = start + fr * winSamp * stride;
+    for (let midi = 36; midi < 72; midi++) {
+      const f = 440 * Math.pow(2, (midi - 69) / 12);
+      const w = 2 * Math.PI * f / fs, coeff = 2 * Math.cos(w);
+      let s1 = 0, s2 = 0;
+      for (let i = 0; i < winSamp; i++) {
+        const idx = base + i * stride;
+        const x = (c0[idx] + c1[idx]) * 0.5;
+        const s0 = x + coeff * s1 - s2; s2 = s1; s1 = s0;
+      }
+      const pwr = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+      chroma[midi % 12] += pwr > 0 ? Math.sqrt(pwr) : 0;
+    }
+  }
+  const corr = (a, b, shift) => {
+    let ma = 0, mb = 0;
+    for (let i = 0; i < 12; i++) { ma += a[(i + shift) % 12]; mb += b[i]; }
+    ma /= 12; mb /= 12;
+    let num = 0, da = 0, db = 0;
+    for (let i = 0; i < 12; i++) {
+      const xa = a[(i + shift) % 12] - ma, xb = b[i] - mb;
+      num += xa * xb; da += xa * xa; db += xb * xb;
+    }
+    return da > 0 && db > 0 ? num / Math.sqrt(da * db) : -1;
+  };
+  let best = -2, root = 0, isMaj = true;
+  for (let r = 0; r < 12; r++) {
+    const cm = corr(chroma, KS_MAJ, r), cn = corr(chroma, KS_MIN, r);
+    if (cm > best) { best = cm; root = r; isMaj = true; }
+    if (cn > best) { best = cn; root = r; isMaj = false; }
+  }
+  const num = parseInt((isMaj ? CAM_MAJ[root] : CAM_MIN[root]), 10);
+  return {
+    camelot: isMaj ? CAM_MAJ[root] : CAM_MIN[root],
+    name: NOTE_NAMES[root] + (isMaj ? "" : "m"),
+    num, mode: isMaj ? "B" : "A"
+  };
+}
+
+function camelotCompatible(k1, k2) {
+  if (!k1 || !k2) return { ok: true, label: "Unknown" };
+  const diff = Math.min(Math.abs(k1.num - k2.num), 12 - Math.abs(k1.num - k2.num));
+  if (k1.camelot === k2.camelot) return { ok: true, label: "Exact" };
+  if (k1.mode === k2.mode && diff <= 1) return { ok: true, label: "±1 Harm" };
+  if (k1.num === k2.num && k1.mode !== k2.mode) return { ok: true, label: "Relative" };
+  return { ok: false, label: "Clash" };
+}
+
+function updateKeyBadges() {
+  const kA = DJ.decks.A.key, kB = DJ.decks.B.key;
+  const rel = (kA && kB) ? camelotCompatible(kA, kB) : null;
+  ["A", "B"].forEach(id => {
+    const d = DJ.decks[id], U = DECK_UI[id];
+    U.key.textContent = d.key ? d.key.camelot + "·" + d.key.name : "--";
+    U.key.classList.toggle("match", Boolean(rel && rel.ok));
+    U.key.classList.toggle("clash", Boolean(rel && !rel.ok));
+  });
+}
+
+/* ---------- Waveform analysis (3-band RGB Uint8Array bins + Auto-Gain + Intro/Outro + BPM + Key) ---------- */
+function analyze(buf) {
+  const n = Math.max(1, Math.ceil(buf.duration * FINE_BPS));
+  const rawAll = new Float32Array(n), rawLow = new Float32Array(n), rawHigh = new Float32Array(n);
+  const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0;
+  const sr = buf.sampleRate, spb = sr / FINE_BPS;
+  const aLo = 1 - Math.exp(-2 * Math.PI * 200 / sr), aHi = 1 - Math.exp(-2 * Math.PI * 2500 / sr);
+  let yLo = 0, yHi = 0, prevX = 0, peak = 1e-6;
+  let actSq = 0, actBins = 0;
+  for (let b = 0; b < n; b++) {
+    const s0 = Math.floor(b * spb), s1 = Math.min(c0.length, Math.floor((b + 1) * spb));
+    let mx = 0, ml = 0, mh = 0, sq = 0;
+    for (let i = s0; i < s1; i++) {
+      const x = (c0[i] + c1[i]) * 0.5;
+      yLo += aLo * (x - yLo);
+      yHi = aHi * (yHi + x - prevX); prevX = x;
+      const ax = x < 0 ? -x : x, ay = yLo < 0 ? -yLo : yLo, ah = yHi < 0 ? -yHi : yHi;
+      if (ax > mx) mx = ax;
+      if (ay > ml) ml = ay;
+      if (ah > mh) mh = ah;
+      sq += x * x;
+    }
+    const rmsBin = s1 > s0 ? Math.sqrt(sq / (s1 - s0)) : 0;
+    if (rmsBin > 0.015) { actSq += rmsBin * rmsBin; actBins++; }
+    rawAll[b] = mx; rawLow[b] = ml; rawHigh[b] = mh; if (mx > peak) peak = mx;
+  }
+  const { bpm, beat0 } = detectBPM(rawAll, rawLow, n);
+  const key = detectKey(buf);
+
+  // Mixxx AnalyzerGain-inspired Auto-Gain targeting -14.0 dBFS active RMS
+  const actRms = actBins > 0 ? Math.sqrt(actSq / actBins) : 0.1995;
+  const rmsDb = 20 * Math.log10(Math.max(actRms, 1e-4));
+  const autoGainDb = clamp(-14.0 - rmsDb, -10, 9);
+
+  // Intro/Outro energy markers (1 s windows)
+  const secN = Math.max(1, Math.floor(n / FINE_BPS)), secs = new Float32Array(secN);
+  for (let s = 0; s < secN; s++) {
+    let sum = 0;
+    for (let k = 0; k < FINE_BPS; k++) sum += rawAll[s * FINE_BPS + k];
+    secs[s] = sum / FINE_BPS;
+  }
+  const sorted = Array.from(secs).sort((a, b) => a - b);
+  const med = sorted[Math.floor(sorted.length * 0.55)] || 0.1;
+  let introEnd = 0, outroStart = Math.max(0, buf.duration - 14);
+  for (let s = 0; s < Math.min(secN, Math.floor(secN * 0.35)); s++) {
+    if (secs[s] >= med * 0.48) { introEnd = s; break; }
+  }
+  for (let s = secN - 1; s >= Math.floor(secN * 0.55); s--) {
+    if (secs[s] >= med * 0.48) { outroStart = clamp(s - 10, buf.duration * 0.62, Math.max(buf.duration * 0.62, buf.duration - 8)); break; }
+  }
+
+  const all = new Uint8Array(n), low = new Uint8Array(n), high = new Uint8Array(n), sc = 255 / peak;
+  for (let b = 0; b < n; b++) {
+    all[b] = Math.min(255, (rawAll[b] * sc) | 0);
+    low[b] = Math.min(255, (rawLow[b] * sc) | 0);
+    high[b] = Math.min(255, (rawHigh[b] * sc) | 0);
+  }
+  return { all, low, high, n, scale: 1 / 255, bpm, beat0, key, autoGainDb, introEnd, outroStart };
+}
+
+/* ---------- Waveform drawing (dirty-flag skip when paused/unchanged) ---------- */
+function sizeCanvas(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return { w, h };
+}
+function drawDetail(d) {
+  const c = DECK_UI[d.id].detail, { w, h } = sizeCanvas(c);
+  if (!w || !h) return;
+  const hcKey = d.hotCues.map(v => v === null ? "" : v.toFixed(2)).join(",");
+  const dk = [w, h, d.wave ? d.wave.n : 0, d.heard.toFixed(3), d.cue.toFixed(2), d.loop.active ? d.loop.start.toFixed(2) : "", d.slip && d.slipActive ? d.slipPos.toFixed(2) : "", d.bpm, hcKey].join("|");
+  if (d._dKey === dk) return;
+  d._dKey = dk;
+  const g = c.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  if (!d.wave) {
+    g.fillStyle = "rgba(255,255,255,0.35)"; g.font = Math.round(h * 0.2) + "px sans-serif"; g.textAlign = "center";
+    g.fillText("Drop an audio file here or open Crate", w / 2, h / 2 + h * 0.07);
+    return;
+  }
+  const W = d.wave, [ar, ag, ab] = d.accent, heard = d.heard;
+  if (d.loop.active && d.loop.end > d.loop.start) {
+    const lx0 = ((d.loop.start - heard) / DETAIL_WIN + 0.5) * w;
+    const lx1 = ((d.loop.end - heard) / DETAIL_WIN + 0.5) * w;
+    if (lx1 >= 0 && lx0 <= w) {
+      g.fillStyle = "rgba(" + ar + "," + ag + "," + ab + ",0.16)";
+      g.fillRect(Math.max(0, lx0), 0, Math.min(w, lx1) - Math.max(0, lx0), h);
+    }
+  }
+  if (d.bpm > 0) {
+    const bSec = 60 / d.bpm, tStart = heard - DETAIL_WIN / 2, tEnd = heard + DETAIL_WIN / 2;
+    let idx = Math.ceil((tStart - d.beat0) / bSec);
+    for (let bt = d.beat0 + idx * bSec; bt <= tEnd; bt += bSec, idx++) {
+      if (bt < 0 || bt > d.dur) continue;
+      const bx = ((bt - heard) / DETAIL_WIN + 0.5) * w;
+      g.fillStyle = idx % 4 === 0 ? "rgba(255,255,255,0.32)" : "rgba(255,255,255,0.12)";
+      g.fillRect(bx, 0, 1, h);
+    }
+  }
+  const step = Math.max(2, Math.round(w / 140)), mid = h / 2, hs = h * 0.46 * W.scale;
+  for (let x = 0; x < w; x += step) {
+    const t0 = heard + (x / w - 0.5) * DETAIL_WIN, t1 = heard + ((x + step) / w - 0.5) * DETAIL_WIN;
+    let b0 = Math.floor(t0 * FINE_BPS), b1 = Math.floor(t1 * FINE_BPS);
+    if (b1 < 0 || b0 >= W.n) continue;
+    b0 = Math.max(0, b0); b1 = Math.min(W.n - 1, Math.max(b1, b0));
+    let a = 0, l = 0, hi = 0;
+    for (let i = b0; i <= b1; i++) {
+      if (W.all[i] > a) a = W.all[i];
+      if (W.low[i] > l) l = W.low[i];
+      if (W.high && W.high[i] > hi) hi = W.high[i];
+    }
+    const played = x < w / 2, dim = played ? 0.52 : 1;
+    // 3-band RGB waveform: High (ice cyan) + Mid/All (mint) + Low (warm coral)
+    g.fillStyle = "rgba(186,230,253," + (0.34 * dim) + ")";
+    g.fillRect(x, mid - Math.max(a, hi * 1.4) * hs, step - 1, Math.max(1, Math.max(a, hi * 1.4) * hs * 2));
+    g.fillStyle = "rgba(94,234,212," + (0.55 * dim) + ")";
+    g.fillRect(x, mid - a * hs * 0.85, step - 1, Math.max(1, a * hs * 1.7));
+    g.fillStyle = "rgba(" + (d.id === "A" ? "100,210,255" : "255,130,105") + "," + (0.95 * dim) + ")";
+    g.fillRect(x, mid - l * hs, step - 1, Math.max(1, l * hs * 2));
+  }
+  if (d.slip && d.slipActive) {
+    const sx = ((d.slipPos - heard) / DETAIL_WIN + 0.5) * w;
+    if (sx >= 0 && sx <= w) { g.fillStyle = "#34d399"; g.fillRect(sx - 1, 0, 2, h); }
+  }
+  d.hotCues.forEach((ht, idx) => {
+    if (ht === null) return;
+    const hx = ((ht - heard) / DETAIL_WIN + 0.5) * w;
+    if (hx >= 0 && hx <= w) {
+      g.fillStyle = "#34d399"; g.fillRect(hx - 1, 0, 2, h);
+      g.font = "600 9px monospace"; g.fillText("H" + (idx + 1), hx + 3, 10);
+    }
+  });
+  const cx = ((d.cue - heard) / DETAIL_WIN + 0.5) * w;
+  if (cx >= 0 && cx <= w) { g.fillStyle = CUE_COLOR; g.fillRect(cx - 1, 0, 2, h); }
+  g.fillStyle = "#fff"; g.fillRect(w / 2 - 1, 0, 2, h);
+}
+function buildOverview(d, w, h) {
+  const oc = document.createElement("canvas"); oc.width = w; oc.height = h;
+  const g = oc.getContext("2d"), W = d.wave, [ar, ag, ab] = d.accent, mid = h / 2, hs = h * 0.46 * W.scale;
+  for (let x = 0; x < w; x++) {
+    const b0 = Math.floor(x / w * W.n), b1 = Math.max(b0, Math.floor((x + 1) / w * W.n) - 1);
+    let a = 0, l = 0;
+    for (let i = b0; i <= b1 && i < W.n; i++) { if (W.all[i] > a) a = W.all[i]; if (W.low[i] > l) l = W.low[i]; }
+    g.fillStyle = "rgba(94,234,212,0.42)"; g.fillRect(x, mid - a * hs, 1, Math.max(1, a * hs * 2));
+    g.fillStyle = "rgba(" + ar + "," + ag + "," + ab + ",0.92)"; g.fillRect(x, mid - l * hs, 1, Math.max(1, l * hs * 2));
+  }
+  return oc;
+}
+function drawOverview(d) {
+  const c = DECK_UI[d.id].ov, { w, h } = sizeCanvas(c);
+  if (!w || !h) return;
+  const ok = [w, h, d.wave ? d.wave.n : 0, d.heard.toFixed(2), d.cue.toFixed(2), d.loop.active ? d.loop.start.toFixed(2) : "", d.slip && d.slipActive ? d.slipPos.toFixed(2) : ""].join("|");
+  if (d._oKey === ok) return;
+  d._oKey = ok;
+  const g = c.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  if (!d.wave) return;
+  const key = w + "x" + h;
+  if (!d.ovCache || d.ovKey !== key) { d.ovCache = buildOverview(d, w, h); d.ovKey = key; }
+  g.drawImage(d.ovCache, 0, 0);
+  const x = d.heard / d.dur * w;
+  g.fillStyle = "rgba(0,0,0,0.38)"; g.fillRect(0, 0, x, h);
+  if (d.outroStart > 0 && d.dur > 0) {
+    g.fillStyle = "rgba(255,159,122,0.5)"; g.fillRect(d.outroStart / d.dur * w, 0, 1, h);
+  }
+  if (d.loop.active && d.loop.end > d.loop.start) {
+    const [ar, ag, ab] = d.accent, lx0 = d.loop.start / d.dur * w, lx1 = d.loop.end / d.dur * w;
+    g.fillStyle = "rgba(" + ar + "," + ag + "," + ab + ",0.28)";
+    g.fillRect(lx0, 0, Math.max(2, lx1 - lx0), h);
+  }
+  if (d.slip && d.slipActive) {
+    g.fillStyle = "#34d399"; g.fillRect(d.slipPos / d.dur * w - 1, 0, 2, h);
+  }
+  d.hotCues.forEach(ht => {
+    if (ht !== null) { g.fillStyle = "#34d399"; g.fillRect(ht / d.dur * w - 1, 0, 2, h); }
+  });
+  g.fillStyle = CUE_COLOR; g.fillRect(d.cue / d.dur * w - 1, 0, 2, h);
+  g.fillStyle = "#fff"; g.fillRect(x - 1, 0, 2, h);
+}
+
+/* ---------- Embedded Cover Art Parser (ID3v2 APIC/PIC + MP4 covr) ---------- */
+function extractCoverArt(ab) {
+  if (!ab || ab.byteLength < 32) return null;
+  const u8 = new Uint8Array(ab);
+  const u32 = i => ((u8[i] << 24) | (u8[i + 1] << 16) | (u8[i + 2] << 8) | u8[i + 3]) >>> 0;
+  const syncsafe = i => ((u8[i] & 0x7f) << 21) | ((u8[i + 1] & 0x7f) << 14) | ((u8[i + 2] & 0x7f) << 7) | (u8[i + 3] & 0x7f);
+  const findImgSig = (s, e) => {
+    for (let i = s; i < e - 4; i++) {
+      if (u8[i] === 0xff && u8[i + 1] === 0xd8 && u8[i + 2] === 0xff) return { start: i, mime: "image/jpeg" };
+      if (u8[i] === 0x89 && u8[i + 1] === 0x50 && u8[i + 2] === 0x4e && u8[i + 3] === 0x47) return { start: i, mime: "image/png" };
+    }
+    return null;
+  };
+  // ID3v2 (MP3)
+  if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
+    const ver = u8[3], tagEnd = Math.min(u8.length, 10 + syncsafe(6));
+    let pos = (u8[5] & 0x40) ? 10 + (ver === 4 ? syncsafe(10) : u32(10)) : 10;
+    while (pos + 10 < tagEnd) {
+      if (ver === 2) {
+        const id = String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2]);
+        const sz = (u8[pos + 3] << 16) | (u8[pos + 4] << 8) | u8[pos + 5];
+        if (!sz) break;
+        if (id === "PIC") {
+          const sig = findImgSig(pos + 6, Math.min(tagEnd, pos + 6 + sz));
+          if (sig) return new Blob([u8.subarray(sig.start, pos + 6 + sz)], { type: sig.mime });
+        }
+        pos += 6 + sz;
+      } else {
+        const id = String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2], u8[pos + 3]);
+        const sz = ver === 4 ? syncsafe(pos + 4) : u32(pos + 4);
+        if (!sz || id === "\0\0\0\0") break;
+        if (id === "APIC") {
+          const sig = findImgSig(pos + 10, Math.min(tagEnd, pos + 10 + sz));
+          if (sig) return new Blob([u8.subarray(sig.start, pos + 10 + sz)], { type: sig.mime });
+        }
+        pos += 10 + sz;
+      }
+    }
+  }
+  // MP4 / M4A (`covr` box)
+  const scanMp4 = (start, end) => {
+    let p = start;
+    while (p + 8 <= end) {
+      let sz = u32(p);
+      const name = String.fromCharCode(u8[p + 4], u8[p + 5], u8[p + 6], u8[p + 7]);
+      if (sz === 0) sz = end - p;
+      if (sz < 8 || p + sz > end) break;
+      if (name === "covr") {
+        const sig = findImgSig(p + 8, p + sz);
+        if (sig) return new Blob([u8.subarray(sig.start, p + sz)], { type: sig.mime });
+      }
+      if (name === "moov" || name === "udta" || name === "ilst") {
+        const found = scanMp4(p + 8, p + sz); if (found) return found;
+      } else if (name === "meta") {
+        const found = scanMp4(p + 12, p + sz); if (found) return found;
+      }
+      p += sz;
+    }
+    return null;
+  };
+  return scanMp4(0, Math.min(u8.length, 4 * 1024 * 1024));
+}
+
+function applyDiscLabel(d, title, rawAb) {
+  if (d.artUrl) { URL.revokeObjectURL(d.artUrl); d.artUrl = null; }
+  const meta = (d.bpm > 0 ? Math.round(d.bpm) + " BPM" : "") + (d.key ? " · " + d.key.camelot : "");
+  const blob = extractCoverArt(rawAb);
+  if (!blob) { drawVinylLabel(d.vinylTex, d.labelHex, title, meta, null); return; }
+  const url = URL.createObjectURL(blob);
+  d.artUrl = url;
+  const img = new Image();
+  img.onload = () => drawVinylLabel(d.vinylTex, d.labelHex, title, meta, img);
+  img.onerror = () => drawVinylLabel(d.vinylTex, d.labelHex, title, meta, null);
+  img.src = url;
+}
+
+/* ---------- Loading tracks (unified AudioBuffer + embedded disc art pipeline) ---------- */
+async function loadAudioBuffer(d, buf, title, rawAb) {
+  const U = DECK_UI[d.id];
+  stopSource(d); d.playing = false; d.cueing = false; setPlayUI(d);
+  d.buf = null; d.ovCache = null; d._dKey = ""; d._oKey = "";
+  U.name.textContent = "Analyzing waveform, BPM & key…";
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  d.buf = buf; d.dur = buf.duration; d.pos = 0; d.cue = 0; d.heard = 0;
+  d.hotCues = [null, null, null];
+  U.perf.querySelectorAll(".hc").forEach(b => b.classList.remove("set"));
+  d.loop = { active: false, start: 0, end: 0, beats: 0, entered: false };
+  U.loops.querySelectorAll("[data-loop]").forEach(b => b.classList.remove("on"));
+  d.name = title;
+  d.wave = analyze(buf);
+  d.bpm = d.wave.bpm; d.beat0 = d.wave.beat0; d.key = d.wave.key;
+  d.introEnd = d.wave.introEnd; d.outroStart = d.wave.outroStart;
+  d.slipActive = false; d.slipPos = 0;
+  if (typeof MIX_UI !== "undefined" && MIX_UI[d.id] && MIX_UI[d.id].trim) {
+    MIX_UI[d.id].trim.set((d.wave.autoGainDb + 18) / 30);
+  }
+  U.name.textContent = d.name + " · " + fmtTime(d.dur).replace(/\.\d$/, "");
+  updateKeyBadges();
+  applyDiscLabel(d, title, rawAb);
+  if (audio.ready) audio.applyFX();
+}
+
+async function loadFile(d, file) {
+  if (!file) return;
+  const U = DECK_UI[d.id];
+  if (!(await ensureAudio())) return;
+  U.name.textContent = "Decoding " + file.name + "…";
+  try {
+    const ab = await file.arrayBuffer();
+    const buf = await audio.ctx.decodeAudioData(ab.slice(0));
+    await loadAudioBuffer(d, buf, file.name.replace(/\.[^.]+$/, ""), ab);
+  } catch (e) {
+    console.error(e);
+    U.name.textContent = "Couldn't decode this file. Try MP3, WAV, AAC, FLAC or OGG.";
+  }
+}
+
+/* ---------- Wiring ---------- */
+const PITCH_RANGES = [8, 16, 50];
+const setPitchRange = (id, minR) => {
+  const U = DECK_UI[id];
+  const R = PITCH_RANGES.find(r => r >= minR) || 50;
+  U.pitch.min = -R; U.pitch.max = R; U.range.textContent = "±" + R + "%";
+  return R;
+};
+DJ.setPitch = (d, pct) => {
+  const U = DECK_UI[d.id];
+  if (Math.abs(pct) > parseFloat(U.pitch.max)) setPitchRange(d.id, Math.abs(pct));
+  const R = parseFloat(U.pitch.max);
+  U.pitch.value = clamp(pct, -R, R);
+  U.pitch.dispatchEvent(new Event("input"));
+};
+["A", "B"].forEach(id => {
+  const d = DJ.decks[id], U = DECK_UI[id];
+  U.load.addEventListener("click", () => U.file.click());
+  U.file.addEventListener("change", () => { loadFile(d, U.file.files[0]); U.file.value = ""; });
+
+  U.cue.addEventListener("pointerdown", e => { U.cue.setPointerCapture(e.pointerId); cueDown(d); });
+  U.cue.addEventListener("pointerup", () => cueUp(d));
+  U.cue.addEventListener("pointercancel", () => cueUp(d));
+
+  const seekFromEvent = e => { const r = U.ov.getBoundingClientRect(); seekTo(d, clamp((e.clientX - r.left) / r.width, 0, 1) * d.dur); };
+  U.ov.addEventListener("pointerdown", e => { U.ov.setPointerCapture(e.pointerId); seekFromEvent(e); });
+  U.ov.addEventListener("pointermove", e => { if (e.buttons) seekFromEvent(e); });
+
+  // Detail waveform drag-scrubbing (honors Slip Mode)
+  let dScrub = null;
+  U.detail.addEventListener("pointerdown", e => {
+    if (!d.buf) return;
+    U.detail.setPointerCapture(e.pointerId);
+    if (d.slip && d.playing && !d.slipActive) { d.slipActive = true; d.slipPos = d.pos; }
+    dScrub = { x: e.clientX, pos: d.pos, w: U.detail.clientWidth || 240 };
+  });
+  U.detail.addEventListener("pointermove", e => {
+    if (!dScrub || !e.buttons) return;
+    seekTo(d, dScrub.pos - ((e.clientX - dScrub.x) / dScrub.w) * DETAIL_WIN);
+  });
+  const endDetailScrub = () => {
+    if (!dScrub) return;
+    dScrub = null;
+    if (d.slip && d.slipActive && !d.loop.active) { d.slipActive = false; seekTo(d, d.slipPos); }
+  };
+  U.detail.addEventListener("pointerup", endDetailScrub);
+  U.detail.addEventListener("pointercancel", endDetailScrub);
+
+  // Hot Cues (H1/H2/H3), Beat Jump (-4/+4), Slip Mode, and PFL Headphone Cue
+  U.perf.addEventListener("click", async e => {
+    const hc = e.target.closest("[data-hc]");
+    if (hc) {
+      const idx = parseInt(hc.dataset.hc, 10);
+      if (e.shiftKey) { d.hotCues[idx] = null; hc.classList.remove("set"); d._oKey = ""; return; }
+      if (!d.buf) return;
+      if (d.hotCues[idx] === null) { d.hotCues[idx] = d.pos; hc.classList.add("set"); d._oKey = ""; }
+      else seekTo(d, d.hotCues[idx]);
+      return;
+    }
+    const bj = e.target.closest("[data-bj]");
+    if (bj && d.buf) {
+      const beats = parseFloat(bj.dataset.bj), bSec = 60 / (d.bpm > 0 ? d.bpm : 120);
+      seekTo(d, d.pos + beats * bSec);
+      return;
+    }
+    if (e.target === U.slip) {
+      d.slip = !d.slip;
+      if (!d.slip) d.slipActive = false;
+      U.slip.classList.toggle("on", d.slip);
+      return;
+    }
+    if (e.target === U.pfl) {
+      if (!(await ensureAudio())) return;
+      const on = !audio.channels[id].state.pfl;
+      audio.channels[id].setPFL(on);
+      U.pfl.classList.toggle("on", on);
+    }
+  });
+  U.perf.addEventListener("contextmenu", e => {
+    const hc = e.target.closest("[data-hc]");
+    if (!hc) return;
+    e.preventDefault();
+    d.hotCues[parseInt(hc.dataset.hc, 10)] = null;
+    hc.classList.remove("set"); d._oKey = "";
+  });
+
+  U.range.addEventListener("click", () => {
+    const cur = PITCH_RANGES.indexOf(parseFloat(U.pitch.max));
+    const R = PITCH_RANGES[(cur + 1) % PITCH_RANGES.length];
+    U.pitch.min = -R; U.pitch.max = R;
+    U.pitch.value = clamp(parseFloat(U.pitch.value), -R, R);
+    U.pitch.dispatchEvent(new Event("input"));
+    U.range.textContent = "±" + R + "%";
+  });
+
+  ["dragenter", "dragover"].forEach(ev => U.panel.addEventListener(ev, e => { e.preventDefault(); U.panel.classList.add("drop"); }));
+  ["dragleave", "drop"].forEach(ev => U.panel.addEventListener(ev, e => { e.preventDefault(); U.panel.classList.remove("drop"); }));
+  U.panel.addEventListener("drop", e => loadFile(d, e.dataTransfer.files[0]));
+});
+// a dropped file that misses a panel must not navigate the page away
+["dragover", "drop"].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+
+/* ---------- Keep the 3D decks in the free area above the panels ---------- */
+function fitView() {
+  const m = document.querySelector("main");
+  const f = clamp((m.getBoundingClientRect().height + 16) / window.innerHeight, 0.1, 0.55);
+  const vh = 2 * camera.radius * Math.tan(camera.fov / 2) / Math.sin(camera.beta);   // ground units spanned vertically
+  camera.setTarget(new BABYLON.Vector3(0, 0, -f / 2 * vh), false, true, true);
+}
+window.addEventListener("resize", fitView);
+window.addEventListener("load", fitView);
+fitView();
+/* =========================================================
+   BATCH 4 — MIXER UI + 3D MIXER SLAB CONTROLS + PLATTER NUDGE
+   ========================================================= */
+function drawKnob(c, v, { bipolar, accent }) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(c.clientWidth * dpr) || 68, h = Math.round(c.clientHeight * dpr) || 68;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext("2d"), cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.37;
+  const a0 = Math.PI * 0.75, span = Math.PI * 1.5, a = a0 + v * span;
+  g.clearRect(0, 0, w, h);
+  g.lineCap = "round"; g.lineWidth = Math.max(2, w * 0.085);
+  g.strokeStyle = "rgba(255,255,255,0.14)";
+  g.beginPath(); g.arc(cx, cy, r, a0, a0 + span); g.stroke();
+  g.strokeStyle = accent;
+  g.beginPath();
+  if (bipolar) {
+    const mid = a0 + span * 0.5;
+    g.arc(cx, cy, r, Math.min(mid, a), Math.max(mid, a));
+  } else {
+    g.arc(cx, cy, r, a0, a);
+  }
+  g.stroke();
+  const tx = cx + Math.cos(a) * (r * 0.62), ty = cy + Math.sin(a) * (r * 0.62);
+  g.strokeStyle = "#f5f5f7"; g.lineWidth = Math.max(1.5, w * 0.065);
+  g.beginPath(); g.moveTo(cx + Math.cos(a) * (r * 0.18), cy + Math.sin(a) * (r * 0.18)); g.lineTo(tx, ty); g.stroke();
+}
+
+function makeKnob(el, opts) {
+  let val = opts.val;
+  const set = (v, silent) => {
+    val = clamp(v, 0, 1);
+    drawKnob(el, val, opts);
+    if (!silent && opts.onChange) opts.onChange(val);
+  };
+  let sy = 0, sv = 0;
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); sy = e.clientY; sv = val; });
+  el.addEventListener("pointermove", e => { if (e.buttons) set(sv + (sy - e.clientY) / 110); });
+  el.addEventListener("dblclick", () => set(opts.def));
+  el.addEventListener("wheel", e => { e.preventDefault(); set(val - Math.sign(e.deltaY) * 0.03); }, { passive: false });
+  set(val, true);
+  return { get: () => val, set };
+}
+
+function makeVFader(el, opts) {
+  const fill = el.querySelector(".vfader-fill"), thumb = el.querySelector(".vfader-thumb");
+  let val = opts.val;
+  const set = (v, silent) => {
+    val = clamp(v, 0, 1);
+    const pct = (val * 100).toFixed(2) + "%";
+    fill.style.height = pct; thumb.style.bottom = pct;
+    if (!silent && opts.onChange) opts.onChange(val);
+  };
+  const fromEv = e => {
+    const r = el.getBoundingClientRect();
+    set(1 - (e.clientY - r.top) / r.height);
+  };
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); fromEv(e); });
+  el.addEventListener("pointermove", e => { if (e.buttons) fromEv(e); });
+  el.addEventListener("dblclick", () => set(opts.def));
+  set(val, true);
+  return { get: () => val, set };
+}
+
+/* ---------- 3D Mixer Slab Hardware ---------- */
+const MIXER_3D = { knobs: { A: {}, B: {} }, faders: {}, xf: null, leds: { A: [], B: [] }, ledMat: { A: [], B: [] } };
+function buildMixer3D() {
+  const matCap = pbr("mxCap", new BABYLON.Color3(0.14, 0.14, 0.17), 0.35, 0.45);
+  const matSlot = pbr("mxSlot", new BABYLON.Color3(0.02, 0.02, 0.03), 0.1, 0.85);
+  const matTick = new BABYLON.StandardMaterial("mxTick", scene);
+  matTick.emissiveColor = new BABYLON.Color3(0.92, 0.92, 0.95); matTick.disableLighting = true;
+
+  // channel accent strips along top edges
+  [["A", -0.58, new BABYLON.Color3(0.39, 0.82, 1.0)], ["B", 0.58, new BABYLON.Color3(1.0, 0.62, 0.48)]].forEach(([id, x, col]) => {
+    const strip = BABYLON.MeshBuilder.CreateBox("mxStrip" + id, { width: 0.65, height: 0.015, depth: 0.04 }, scene);
+    const sm = new BABYLON.StandardMaterial("mxSm" + id, scene); sm.emissiveColor = col.scale(0.5); sm.disableLighting = true;
+    strip.material = sm; strip.parent = mixer; strip.position.set(x, 0.155, 1.95);
+    glow.addIncludedOnlyMesh(strip);
+  });
+
+  // 5 knobs per channel (trim, high, mid, low, filter)
+  const names = ["trim", "high", "mid", "low", "filter"];
+  const zPos = [1.52, 1.12, 0.72, 0.32, -0.08];
+  ["A", "B"].forEach(id => {
+    const x = id === "A" ? -0.58 : 0.58;
+    names.forEach((k, idx) => {
+      const piv = new BABYLON.TransformNode("k3d" + id + k, scene);
+      piv.parent = mixer; piv.position.set(x, 0.15, zPos[idx]);
+      const cyl = BABYLON.MeshBuilder.CreateCylinder("kc" + id + k, { diameter: 0.22, height: 0.12, tessellation: 24 }, scene);
+      cyl.material = matCap; cyl.parent = piv; cyl.position.y = 0.06;
+      const tick = BABYLON.MeshBuilder.CreateBox("kt" + id + k, { width: 0.025, height: 0.02, depth: 0.09 }, scene);
+      tick.material = matTick; tick.parent = piv; tick.position.set(0, 0.122, 0.055);
+      cyl.metadata = { kind: "knob", id, param: k };
+      tick.metadata = cyl.metadata;
+      shadowGen.addShadowCaster(cyl);
+      MIXER_3D.knobs[id][k] = piv;
+    });
+
+    // channel fader slot + cap
+    const slot = BABYLON.MeshBuilder.CreateBox("fs" + id, { width: 0.06, height: 0.015, depth: 0.92 }, scene);
+    slot.material = matSlot; slot.parent = mixer; slot.position.set(x, 0.15, -0.82);
+    const fcap = BABYLON.MeshBuilder.CreateBox("fc" + id, { width: 0.28, height: 0.1, depth: 0.14 }, scene);
+    fcap.material = matMetal; fcap.parent = mixer; fcap.position.set(x, 0.19, -0.82 + (0.85 - 0.5) * 0.76);
+    fcap.metadata = { kind: "fader", id };
+    shadowGen.addShadowCaster(fcap);
+    MIXER_3D.faders[id] = fcap;
+
+    // 10-segment LED meter column in center bridge
+    const mx = id === "A" ? -0.10 : 0.10;
+    for (let i = 0; i < 10; i++) {
+      const seg = BABYLON.MeshBuilder.CreateBox("ledM" + id + i, { width: 0.1, height: 0.015, depth: 0.07 }, scene);
+      const lm = new BABYLON.StandardMaterial("lmM" + id + i, scene);
+      lm.emissiveColor = new BABYLON.Color3(0.05, 0.05, 0.06); lm.disableLighting = true;
+      seg.material = lm; seg.parent = mixer; seg.position.set(mx, 0.156, -0.02 + i * 0.15);
+      MIXER_3D.leds[id].push(seg); MIXER_3D.ledMat[id].push(lm);
+    }
+  });
+
+  // crossfader slot + cap
+  const xSlot = BABYLON.MeshBuilder.CreateBox("xfs", { width: 1.24, height: 0.015, depth: 0.06 }, scene);
+  xSlot.material = matSlot; xSlot.parent = mixer; xSlot.position.set(0, 0.15, -1.68);
+  const xfCap = BABYLON.MeshBuilder.CreateBox("xfc", { width: 0.14, height: 0.1, depth: 0.28 }, scene);
+  xfCap.material = matMetal; xfCap.parent = mixer; xfCap.position.set(0, 0.19, -1.68);
+  xfCap.metadata = { kind: "xf" };
+  shadowGen.addShadowCaster(xfCap);
+  MIXER_3D.xf = xfCap;
+}
+buildMixer3D();
+
+/* ---------- Mixer UI <-> DSP <-> 3D Sync ---------- */
+const MIX_UI = { A: {}, B: {}, xf: null, master: null };
+const syncKnob3D = (id, param, norm01) => {
+  const n = MIXER_3D.knobs[id] && MIXER_3D.knobs[id][param];
+  if (n) n.rotation.y = (norm01 - 0.5) * Math.PI * 1.5;
+};
+const syncFader3D = (id, v) => {
+  const f = MIXER_3D.faders[id];
+  if (f) f.position.z = -1.20 + v * 0.76;
+};
+const syncXf3D = x => { if (MIXER_3D.xf) MIXER_3D.xf.position.x = (x - 0.5) * 1.10; };
+
+["A", "B"].forEach(id => {
+  const accent = id === "A" ? "#64d2ff" : "#ff9f7a";
+  const apply = (fn) => { if (audio.ready) fn(audio.channels[id]); };
+  MIX_UI[id].trim = makeKnob($("mxTrim" + id), {
+    val: 0.6, def: 0.6, bipolar: true, accent,
+    onChange: v => { syncKnob3D(id, "trim", v); apply(c => c.setTrimDb(v * 30 - 18)); }
+  });
+  ["high", "mid", "low"].forEach(band => {
+    const cap = band === "high" ? "Hi" : band === "mid" ? "Mid" : "Lo";
+    MIX_UI[id][band] = makeKnob($("mx" + cap + id), {
+      val: 0.5, def: 0.5, bipolar: true, accent,
+      onChange: v => { syncKnob3D(id, band, v); apply(c => c.setEQ(band, v)); }
+    });
+  });
+  MIX_UI[id].filter = makeKnob($("mxFilt" + id), {
+    val: 0.5, def: 0.5, bipolar: true, accent,
+    onChange: v => { syncKnob3D(id, "filter", v); apply(c => c.setFilter(v * 2 - 1)); }
+  });
+  MIX_UI[id].fader = makeVFader($("mxFad" + id), {
+    val: 0.85, def: 0.85,
+    onChange: v => { syncFader3D(id, v); apply(c => c.setFader(v)); }
+  });
+});
+
+MIX_UI.master = makeKnob($("mxMstGain"), {
+  val: 0.79, def: 0.79, bipolar: false, accent: "#f5f5f7",
+  onChange: v => { const db = v <= 0.01 ? -60 : -40 + v * 46; audio.setMasterDb(db); }
+});
+
+const xfInput = $("xf"), xfVal = $("xfVal");
+function setCrossfaderUI(x) {
+  x = clamp(x, 0, 1);
+  xfInput.value = Math.round(x * 100);
+  audio.setCrossfader(x);
+  syncXf3D(x);
+  xfVal.textContent = Math.abs(x - 0.5) < 0.02 ? "center" : (x < 0.5 ? "A " : "B ") + Math.round(Math.abs(x - 0.5) * 200) + "%";
+}
+xfInput.addEventListener("input", () => setCrossfaderUI(xfInput.value / 100));
+xfInput.addEventListener("dblclick", () => setCrossfaderUI(0.5));
+$("curves").addEventListener("click", e => {
+  const b = e.target.closest("[data-curve]"); if (!b) return;
+  document.querySelectorAll("#curves .chip").forEach(c => c.classList.toggle("on", c === b));
+  audio.setCurve(b.dataset.curve);
+});
+
+// Apply UI initial values once audio initializes
+const _origInit = audio.init.bind(audio);
+audio.init = async function () {
+  await _origInit();
+  ["A", "B"].forEach(id => {
+    const c = audio.channels[id], m = MIX_UI[id];
+    c.setTrimDb(m.trim.get() * 30 - 18);
+    c.setEQ("high", m.high.get()); c.setEQ("mid", m.mid.get()); c.setEQ("low", m.low.get());
+    c.setFilter(m.filter.get() * 2 - 1);
+    c.setFader(m.fader.get());
+  });
+  const mv = MIX_UI.master.get();
+  audio.setMasterDb(mv <= 0.01 ? -60 : -40 + mv * 46);
+  audio.applyFX(true);
+};
+
+/* ---------- 3D Pointer Interaction (Mixer hardware + Vinyl Platter Nudge/Scrub) ---------- */
+let drag3D = null;
+function endDrag3D() {
+  if (!drag3D) return;
+  if (drag3D.md.kind === "platter") {
+    const d = drag3D.d;
+    d.nudge = 0;
+    if (d.slip && d.slipActive && !d.loop.active) { d.slipActive = false; seekTo(d, d.slipPos); }
+  }
+  drag3D = null;
+  camera.attachControl(canvas, true);
+}
+window.addEventListener("pointerup", endDrag3D);
+window.addEventListener("pointercancel", endDrag3D);
+scene.onPointerObservable.add(pi => {
+  if (pi.type === BABYLON.PointerEventTypes.POINTERDOWN && pi.pickInfo && pi.pickInfo.hit) {
+    const md = pi.pickInfo.pickedMesh && pi.pickInfo.pickedMesh.metadata;
+    if (!md) return;
+    camera.detachControl();
+    if (md.kind === "platter") {
+      const d = DJ.decks[md.id];
+      if (d.slip && d.playing && !d.slipActive) { d.slipActive = true; d.slipPos = d.pos; }
+      drag3D = { md, d, sx: pi.event.clientX, sy: pi.event.clientY, startPos: d.pos };
+    } else if (md.kind === "knob" || md.kind === "fader") {
+      const ctrl = MIX_UI[md.id][md.param || "fader"];
+      drag3D = { md, ctrl, sx: pi.event.clientX, sy: pi.event.clientY, sv: ctrl.get() };
+    } else if (md.kind === "xf") {
+      drag3D = { md, sx: pi.event.clientX, sv: audio.xfader };
+    }
+  } else if (pi.type === BABYLON.PointerEventTypes.POINTERMOVE && drag3D) {
+    const dx = pi.event.clientX - drag3D.sx, dy = drag3D.sy - pi.event.clientY;
+    if (drag3D.md.kind === "platter") {
+      const d = drag3D.d;
+      if (d.playing) d.nudge = clamp(dx * 0.0025, -0.18, 0.18);
+      else if (d.buf) seekTo(d, drag3D.startPos + dx * 0.015);
+    } else if (drag3D.md.kind === "knob" || drag3D.md.kind === "fader") {
+      drag3D.ctrl.set(drag3D.sv + dy / 110);
+    } else if (drag3D.md.kind === "xf") {
+      setCrossfaderUI(drag3D.sv + dx / 140);
+    }
+  } else if (pi.type === BABYLON.PointerEventTypes.POINTERUP && drag3D) {
+    endDrag3D();
+  }
+});
+
+/* =========================================================
+   BATCH 5 — METERS, BPM + SYNC, AUTO-LOOPS, TEMPO-SYNCED FX
+   ========================================================= */
+const METER_BUF = new Float32Array(2048);
+const meterState = {
+  A: { rms: -60, peak: -60, hold: -60, holdT: 0 },
+  B: { rms: -60, peak: -60, hold: -60, holdT: 0 },
+  ML: { rms: -60, peak: -60, hold: -60, holdT: 0 },
+  MR: { rms: -60, peak: -60, hold: -60, holdT: 0 }
+};
+
+function measureNode(node, st, dt) {
+  if (!node) return;
+  const n = node.fftSize;
+  node.getFloatTimeDomainData(METER_BUF.subarray(0, n));
+  let sumSq = 0, pk = 0;
+  for (let i = 0; i < n; i++) {
+    const v = METER_BUF[i], a = v < 0 ? -v : v;
+    sumSq += v * v;
+    if (a > pk) pk = a;
+  }
+  const rmsDb = sumSq > 1e-12 ? 10 * Math.log10(sumSq / n) : -60;
+  const pkDb = pk > 1e-6 ? 20 * Math.log10(pk) : -60;
+  const att = 1 - Math.exp(-dt / 0.025), rel = 1 - Math.exp(-dt / 0.22);
+  st.rms += (rmsDb - st.rms) * (rmsDb > st.rms ? att : rel);
+  st.peak = pkDb > st.peak ? pkDb : Math.max(-60, st.peak - dt * 26);
+  const now = performance.now();
+  if (pkDb >= st.hold || now - st.holdT > 1200) { st.hold = pkDb; st.holdT = now; }
+  else st.hold = Math.max(-60, st.hold - dt * 20);
+}
+
+function drawMeterCanvas(c, st, accent) {
+  const silent = st.rms <= -59.5 && st.hold <= -59.5;
+  if (silent && st._drawnSilent) return;
+  st._drawnSilent = silent;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(c.clientWidth * dpr) || 16, h = Math.round(c.clientHeight * dpr) || 160;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; st._drawnSilent = false; }
+  const g = c.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  if (silent) return;
+  const norm = db => clamp((db + 48) / 48, 0, 1);
+  const rmsH = norm(st.rms) * h, pkY = (1 - norm(st.hold)) * h;
+  const grad = g.createLinearGradient(0, h, 0, 0);
+  grad.addColorStop(0.0, accent);
+  grad.addColorStop(0.75, "#34d399");
+  grad.addColorStop(0.90, "#fbbf24");
+  grad.addColorStop(1.0, "#f87171");
+  g.fillStyle = grad;
+  g.fillRect(0, h - rmsH, w, rmsH);
+  g.fillStyle = st.hold >= -0.3 ? "#f87171" : "#f5f5f7";
+  g.fillRect(0, clamp(pkY, 0, h - 2), w, 2);
+}
+
+const _lastLedLit = { A: -1, B: -1 };
+function updateLeds3D(id, st) {
+  const mats = MIXER_3D.ledMat[id]; if (!mats.length) return;
+  const norm = clamp((st.peak + 48) / 48, 0, 1), lit = Math.round(norm * 10);
+  if (_lastLedLit[id] === lit) return;
+  _lastLedLit[id] = lit;
+  for (let i = 0; i < 10; i++) {
+    const on = i < lit;
+    if (!on) mats[i].emissiveColor.set(0.04, 0.04, 0.05);
+    else if (i >= 8) mats[i].emissiveColor.set(1.0, 0.28, 0.25);
+    else if (i >= 6) mats[i].emissiveColor.set(1.0, 0.76, 0.22);
+    else if (id === "A") mats[i].emissiveColor.set(0.39, 0.82, 1.0);
+    else mats[i].emissiveColor.set(1.0, 0.62, 0.48);
+  }
+}
+
+/* ---------- BPM / Sync / Loop / FX UI Wiring ---------- */
+function setLoop(d, beats) {
+  if (!d.buf) return;
+  const U = DECK_UI[d.id];
+  if (d.loop.active && d.loop.beats === beats) {
+    d.loop.active = false; d.loop.entered = false;
+    if (d.src) d.src.loop = false;
+    U.loops.querySelectorAll("[data-loop]").forEach(b => b.classList.remove("on"));
+    if (d.slip && d.slipActive) { d.slipActive = false; seekTo(d, d.slipPos); }
+    return;
+  }
+  if (d.slip && d.playing && !d.slipActive) { d.slipActive = true; d.slipPos = d.pos; }
+  const bpm = d.bpm > 0 ? d.bpm : 120;
+  const bSec = 60 / bpm;
+  const k = Math.round((d.pos - d.beat0) / bSec);
+  const start = clamp(d.beat0 + k * bSec, 0, Math.max(0, d.dur - 0.1));
+  const end = clamp(start + beats * bSec, start + 0.05, d.dur);
+  d.loop = { active: true, start, end, beats, entered: d.pos >= start };
+  if (d.src) { d.src.loop = true; d.src.loopStart = start; d.src.loopEnd = end; }
+  U.loops.querySelectorAll("[data-loop]").forEach(b => b.classList.toggle("on", parseFloat(b.dataset.loop) === beats));
+}
+
+function syncDeck(d) {
+  const other = DJ.decks[d.id === "A" ? "B" : "A"];
+  if (!d.bpm || !other.bpm) return;
+  const targetBpm = other.bpm * (1 + other.pitch);
+  const pct = (targetBpm / d.bpm - 1) * 100;
+  DJ.setPitch(d, pct);
+  // phase-lock to nearest beat if other deck is running
+  if (d.buf && other.buf && other.playing) {
+    const bA = 60 / d.bpm, bB = 60 / other.bpm;
+    const pB = (((other.heard - other.beat0) / bB) % 1 + 1) % 1;
+    const pA = (((d.heard - d.beat0) / bA) % 1 + 1) % 1;
+    let dp = pB - pA;
+    if (dp > 0.5) dp -= 1; else if (dp < -0.5) dp += 1;
+    seekTo(d, clamp(d.pos + dp * bA, 0, d.dur));
+  }
+}
+
+["A", "B"].forEach(id => {
+  const d = DJ.decks[id], U = DECK_UI[id];
+  U.bpm.addEventListener("click", () => {
+    if (!d.bpm) return;
+    d.bpm = d.bpm < 105 ? d.bpm * 2 : d.bpm / 2;
+    if (audio.ready) audio.applyFX();
+  });
+  U.sync.addEventListener("click", () => syncDeck(d));
+  U.loops.addEventListener("click", e => {
+    const b = e.target.closest("[data-loop]");
+    if (b) setLoop(d, parseFloat(b.dataset.loop));
+  });
+  U.pitch.addEventListener("input", () => { if (audio.ready) audio.applyFX(); });
+});
+
+// FX Rack UI
+$("fxTypes").addEventListener("click", e => {
+  const b = e.target.closest("[data-fx]"); if (!b) return;
+  document.querySelectorAll("#fxTypes .chip").forEach(c => c.classList.toggle("on", c === b));
+  audio.fx.type = b.dataset.fx; audio.applyFX();
+});
+$("fxAssign").addEventListener("click", e => {
+  const b = e.target.closest("[data-assign]"); if (!b) return;
+  document.querySelectorAll("#fxAssign .chip").forEach(c => c.classList.toggle("on", c === b));
+  audio.fx.assign = b.dataset.assign; audio.applyFX();
+});
+$("fxSub").addEventListener("click", e => {
+  const b = e.target.closest("[data-sub]"); if (!b) return;
+  document.querySelectorAll("#fxSub .chip").forEach(c => c.classList.toggle("on", c === b));
+  audio.fx.sub = parseFloat(b.dataset.sub); audio.applyFX();
+});
+makeKnob($("mxFxMix"), {
+  val: 0.45, def: 0.45, bipolar: false, accent: "#64d2ff",
+  onChange: v => { audio.fx.mix = v; audio.applyFX(); }
+});
+$("fxOn").addEventListener("click", async () => {
+  if (!(await ensureAudio())) return;
+  audio.fx.on = !audio.fx.on;
+  const btn = $("fxOn");
+  btn.classList.toggle("on", audio.fx.on);
+  btn.textContent = audio.fx.on ? "FX On" : "FX Off";
+  audio.applyFX();
+});
+
+$("splitCue").addEventListener("click", async () => {
+  if (!(await ensureAudio())) return;
+  const on = !audio.splitCue;
+  audio.setSplitCue(on);
+  $("splitCue").classList.toggle("on", on);
+});
+
+// Mobile View Tab Switcher (Deck A | Mixer | Deck B)
+document.body.dataset.mob = "A";
+$("mobTabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  document.body.dataset.mob = b.dataset.tab;
+  document.querySelectorAll("#mobTabs .chip").forEach(c => c.classList.toggle("on", c === b));
+  requestAnimationFrame(fitView);
+});
+
+/* ---------- Batch 5 Per-Frame Meter & BPM Loop ---------- */
+const cMeterA = $("mxMeterA"), cMeterB = $("mxMeterB"), cMeterML = $("mxMeterML"), cMeterMR = $("mxMeterMR");
+const mxReadout = $("mxReadout"), mxPeakTxt = $("mxPeakTxt");
+DJ.frame.push(dt => {
+  if (audio.ready) {
+    measureNode(audio.channels.A.meter, meterState.A, dt);
+    measureNode(audio.channels.B.meter, meterState.B, dt);
+    measureNode(audio.meterL, meterState.ML, dt);
+    measureNode(audio.meterR, meterState.MR, dt);
+    const maxPk = Math.max(meterState.ML.hold, meterState.MR.hold);
+    mxPeakTxt.textContent = maxPk <= -59 ? "-∞ dB" : maxPk.toFixed(1) + " dB";
+    mxReadout.textContent = "LR4 · " + audio.limiterGR.toFixed(1) + " dB GR";
+  }
+  drawMeterCanvas(cMeterA, meterState.A, "#64d2ff");
+  drawMeterCanvas(cMeterB, meterState.B, "#ff9f7a");
+  drawMeterCanvas(cMeterML, meterState.ML, "#64d2ff");
+  drawMeterCanvas(cMeterMR, meterState.MR, "#ff9f7a");
+  updateLeds3D("A", meterState.A);
+  updateLeds3D("B", meterState.B);
+
+  ["A", "B"].forEach(id => {
+    const d = DJ.decks[id], U = DECK_UI[id];
+    const txt = d.bpm > 0 ? (d.bpm * (1 + d.pitch)).toFixed(1) : "--.-";
+    if (txt !== U.bpmTxt) { U.bpmTxt = txt; U.bpm.firstChild.nodeValue = txt; }
+  });
+});
+setTimeout(fitView, 50);
+
+/* =========================================================
+   BATCH 6 — MUSIC CRATE (DASHBOARD PLAYLIST + OFFLINE SYNTH + URL) & NOTICE
+   ========================================================= */
+const DASHBOARD_TRACKS = [
+  { file: "hesham nazih.mp3",         scale: [220, 233.08, 277.18, 329.63, 349.23, 415.30, 440], wave: "triangle", bpm: 120 },
+  { file: "Moon Knight.mp4",          scale: [196, 207.65, 246.94, 293.66, 311.13, 370.00, 392], wave: "sawtooth", bpm: 124 },
+  { file: "Tomake_Bhalobeshe.mp3",    scale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25],   wave: "sine",     bpm: 118 },
+  { file: "CALLIN YOU.mp4",           scale: [246.94, 293.66, 329.63, 370.00, 440.00, 493.88],   wave: "triangle", bpm: 122 },
+  { file: "ISHQ_SUFIYANA.mp3",        scale: [293.66, 329.63, 370.00, 440.00, 493.88, 587.33],   wave: "sine",     bpm: 116 },
+  { file: "Jay_Jaykara.mp3",          scale: [220, 261.63, 293.66, 329.63, 392.00, 440.00],       wave: "triangle", bpm: 126 },
+  { file: "Most Beautiful Music.mp4", scale: [261.63, 311.13, 349.23, 392.00, 466.16, 523.25],   wave: "triangle", bpm: 120 },
+  { file: "Krishna Flute.mp3",        scale: [329.63, 370.00, 440.00, 493.88, 554.37, 659.25],   wave: "sine",     bpm: 112 },
+  { file: "Jai Sri Krsna.mp4",        scale: [293.66, 329.63, 440.00, 493.88, 587.33, 659.25],   wave: "sine",     bpm: 120 },
+  { file: "Hitman.mp3",               scale: [146.83, 155.56, 185.00, 220.00, 233.08, 293.66],   wave: "triangle", bpm: 128 }
+];
+
+const PRACTICE_TRACKS = [
+  { name: "Deep Pulse (Offline Practice)",  bpm: 122, scale: [110, 130.81, 164.81, 196.00, 220], wave: "sawtooth" },
+  { name: "Berlin Drive (Offline Practice)",bpm: 128, scale: [110, 123.47, 164.81, 196.00, 220], wave: "sawtooth" },
+  { name: "Warm Sunset (Offline Practice)", bpm: 124, scale: [146.83, 174.61, 220.00, 261.63],  wave: "triangle" },
+  { name: "Sub Pressure (Offline Practice)",bpm: 140, scale: [98.00, 116.54, 146.83, 174.61],   wave: "sawtooth" }
+];
+
+async function renderSynthGroove(bpm, scale, wave, dur = 75) {
+  const sr = audio.ctx.sampleRate || 44100;
+  const off = new OfflineAudioContext(2, Math.floor(sr * dur), sr);
+  const master = off.createGain(); master.gain.value = 0.72; master.connect(off.destination);
+  const nBuf = off.createBuffer(1, sr, sr), nd = nBuf.getChannelData(0);
+  for (let i = 0; i < sr; i++) nd[i] = Math.random() * 2 - 1;
+
+  const beat = 60 / bpm, step = beat / 2;
+  const totalSteps = Math.floor(dur / step);
+  for (let i = 0; i < totalSteps; i++) {
+    const t = i * step;
+    // Kick on every beat
+    if (i % 2 === 0) {
+      const o = off.createOscillator(), g = off.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(145, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+      g.gain.setValueAtTime(0.85, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.38);
+    }
+    // Offbeat open hat
+    if (i % 2 === 1) {
+      const s = off.createBufferSource(), f = off.createBiquadFilter(), g = off.createGain();
+      s.buffer = nBuf; f.type = "highpass"; f.frequency.value = 7200;
+      g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.09);
+    }
+    // Clap on 2 & 4
+    if (i % 4 === 2) {
+      const s = off.createBufferSource(), f = off.createBiquadFilter(), g = off.createGain();
+      s.buffer = nBuf; f.type = "bandpass"; f.frequency.value = 1600; f.Q.value = 1.1;
+      g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.16);
+    }
+    // Bass & melodic stab evolving across 16-beat phrases
+    const phrase = Math.floor(i / 32) % 3;
+    const freq = scale[(i + phrase * 2) % scale.length];
+    if (i % 2 === 0 || (phrase > 0 && i % 4 === 3)) {
+      const o = off.createOscillator(), f = off.createBiquadFilter(), g = off.createGain();
+      o.type = wave || "triangle"; o.frequency.value = freq * (i % 8 === 0 ? 0.5 : 1);
+      f.type = "lowpass"; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(280, t + step * 0.9);
+      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + step * 0.92);
+      o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + step * 0.95);
+    }
+  }
+  return off.startRendering();
+}
+
+async function fetchDecodeWithTimeout(url, ms = 7000) {
+  const ac = new AbortController();
+  const id = setTimeout(() => ac.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ac.signal, mode: "cors" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const rawAb = await res.arrayBuffer();
+    const buf = await audio.ctx.decodeAudioData(rawAb.slice(0));
+    return { buf, rawAb };
+  } finally { clearTimeout(id); }
+}
+
+async function loadDashboardTrack(d, item) {
+  if (!(await ensureAudio())) return;
+  const U = DECK_UI[d.id], clean = item.file.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
+  U.name.textContent = "Fetching " + clean + "…";
+  const enc = encodeURI(item.file);
+  const candidates = [
+    `Journal/${enc}`,
+    `./Journal/${enc}`,
+    `https://media.githubusercontent.com/media/zg0d-ff/ZG0D-FF/main/Journal/${enc}`,
+    `https://media.githubusercontent.com/media/zg0d-ff/ZG0D-FF/main2/Journal/${enc}`
+  ];
+  for (const url of candidates) {
+    try {
+      const { buf, rawAb } = await fetchDecodeWithTimeout(url, 6500);
+      await loadAudioBuffer(d, buf, clean, rawAb);
+      return;
+    } catch (_) {}
+  }
+  U.name.textContent = "Offline fallback synth: " + clean + "…";
+  const buf = await renderSynthGroove(item.bpm || 120, item.scale, item.wave, 75);
+  await loadAudioBuffer(d, buf, clean + " (Synth)", null);
+}
+
+async function loadPracticeTrack(d, item) {
+  if (!(await ensureAudio())) return;
+  DECK_UI[d.id].name.textContent = "Rendering " + item.name + "…";
+  const buf = await renderSynthGroove(item.bpm, item.scale, item.wave, 80);
+  await loadAudioBuffer(d, buf, item.name, null);
+}
+
+async function loadFromUrl(d, url) {
+  url = (url || "").trim();
+  if (!url) return;
+  if (!(await ensureAudio())) return;
+  const U = DECK_UI[d.id];
+  U.name.textContent = "Loading URL…";
+  try {
+    const { buf, rawAb } = await fetchDecodeWithTimeout(url, 12000);
+    const title = decodeURIComponent(url.split("/").pop().split("?")[0] || "Stream").replace(/\.[^.]+$/, "");
+    await loadAudioBuffer(d, buf, title, rawAb);
+  } catch (e) {
+    console.warn("URL load failed:", e);
+    U.name.textContent = "URL blocked by CORS or invalid audio.";
+  }
+}
+
+/* ---------- Crate Modal, Zero-Key Archive.org CC Search & Experimental Banner ---------- */
+const crateModal = $("crateModal"), crateList = $("crateList");
+let archiveResults = [];
+function renderCrate(mode = "local") {
+  const rows = [];
+  if (mode === "archive") {
+    if (!archiveResults.length) {
+      crateList.innerHTML = `<div class="crate-item"><div class="crate-meta"><div class="crate-title">No Archive.org CC tracks matched.</div><div class="crate-sub">Try EDM, House, Drum and Bass, Ambient, or switch back to Local.</div></div></div>`;
+      return;
+    }
+    archiveResults.forEach((a, idx) => {
+      rows.push(`<div class="crate-item"><div class="crate-meta"><div class="crate-title">${a.title}</div><div class="crate-sub">${a.creator || "Archive.org CC"} · MP3 Stream</div></div><div class="crate-btns"><button class="chip mini" data-kind="arc" data-idx="${idx}" data-deck="A">→ A</button><button class="chip mini" data-kind="arc" data-idx="${idx}" data-deck="B">→ B</button></div></div>`);
+    });
+    crateList.innerHTML = rows.join("");
+    return;
+  }
+  PRACTICE_TRACKS.forEach((p, idx) => {
+    rows.push(`<div class="crate-item"><div class="crate-meta"><div class="crate-title">${p.name}</div><div class="crate-sub">${p.bpm} BPM · Offline WebAudio</div></div><div class="crate-btns"><button class="chip mini" data-kind="prac" data-idx="${idx}" data-deck="A">→ A</button><button class="chip mini" data-kind="prac" data-idx="${idx}" data-deck="B">→ B</button></div></div>`);
+  });
+  DASHBOARD_TRACKS.forEach((t, idx) => {
+    const clean = t.file.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
+    rows.push(`<div class="crate-item"><div class="crate-meta"><div class="crate-title">${clean}</div><div class="crate-sub">Dashboard Crate · Journal / Git LFS / Synth fallback</div></div><div class="crate-btns"><button class="chip mini" data-kind="dash" data-idx="${idx}" data-deck="A">→ A</button><button class="chip mini" data-kind="dash" data-idx="${idx}" data-deck="B">→ B</button></div></div>`);
+  });
+  crateList.innerHTML = rows.join("");
+}
+renderCrate("local");
+
+async function searchArchive(q) {
+  q = (q || "").trim();
+  if (!q) { renderCrate("local"); return; }
+  $("crateLocalBtn").classList.remove("on");
+  crateList.innerHTML = `<div class="crate-item"><div class="crate-meta"><div class="crate-title">Searching Archive.org CC audio…</div><div class="crate-sub">Zero API keys · CORS-open MP3 library</div></div></div>`;
+  try {
+    const url = `https://archive.org/advancedsearch.php?q=mediatype:audio+AND+(${encodeURIComponent(q)})+AND+format:%22VBR+MP3%22&fl[]=identifier,title,creator&rows=12&output=json`;
+    const res = await fetch(url);
+    const data = await res.json();
+    archiveResults = (data.response && data.response.docs) ? data.response.docs.map(doc => ({
+      id: doc.identifier,
+      title: String(doc.title || doc.identifier).slice(0, 72),
+      creator: Array.isArray(doc.creator) ? doc.creator[0] : (doc.creator || "")
+    })) : [];
+    renderCrate("archive");
+  } catch (e) {
+    crateList.innerHTML = `<div class="crate-item"><div class="crate-meta"><div class="crate-title">Archive.org search unavailable offline.</div><div class="crate-sub">Use Local Offline Practice or drag & drop audio files.</div></div></div>`;
+  }
+}
+
+async function loadArchiveItem(d, item) {
+  if (!(await ensureAudio())) return;
+  const U = DECK_UI[d.id];
+  U.name.textContent = "Resolving Archive MP3: " + item.title + "…";
+  try {
+    const meta = await (await fetch(`https://archive.org/metadata/${encodeURIComponent(item.id)}/files`)).json();
+    const files = (meta && meta.result) || [];
+    const mp3 = files.find(f => /\.mp3$/i.test(f.name) && (!f.size || parseInt(f.size, 10) < 28000000)) || files.find(f => /\.(mp3|ogg|wav)$/i.test(f.name));
+    if (!mp3) throw new Error("No playable MP3 found");
+    const streamUrl = `https://archive.org/download/${encodeURIComponent(item.id)}/${encodeURIComponent(mp3.name)}`;
+    U.name.textContent = "Streaming " + item.title + "…";
+    const { buf, rawAb } = await fetchDecodeWithTimeout(streamUrl, 16000);
+    await loadAudioBuffer(d, buf, item.title, rawAb);
+  } catch (e) {
+    console.warn("Archive load failed:", e);
+    U.name.textContent = "Couldn't load Archive track — try another or Local Crate.";
+  }
+}
+
+const toggleCrate = open => crateModal.classList.toggle("open", open !== undefined ? open : !crateModal.classList.contains("open"));
+$("openCrate").addEventListener("click", () => toggleCrate(true));
+$("crateA").addEventListener("click", () => toggleCrate(true));
+$("crateB").addEventListener("click", () => toggleCrate(true));
+$("crateClose").addEventListener("click", () => toggleCrate(false));
+crateModal.addEventListener("click", e => { if (e.target === crateModal) toggleCrate(false); });
+$("arcSearch").addEventListener("click", () => searchArchive($("arcQuery").value));
+$("arcQuery").addEventListener("keydown", e => { if (e.key === "Enter") searchArchive($("arcQuery").value); });
+$("crateLocalBtn").addEventListener("click", () => { $("crateLocalBtn").classList.add("on"); renderCrate("local"); });
+document.querySelectorAll("[data-arc]").forEach(b => b.addEventListener("click", () => {
+  $("arcQuery").value = b.dataset.arc;
+  searchArchive(b.dataset.arc);
+}));
+crateList.addEventListener("click", e => {
+  const b = e.target.closest("[data-kind]"); if (!b) return;
+  const d = DJ.decks[b.dataset.deck], idx = parseInt(b.dataset.idx, 10);
+  toggleCrate(false);
+  if (b.dataset.kind === "prac") loadPracticeTrack(d, PRACTICE_TRACKS[idx]);
+  else if (b.dataset.kind === "arc") loadArchiveItem(d, archiveResults[idx]);
+  else loadDashboardTrack(d, DASHBOARD_TRACKS[idx]);
+});
+$("urlToA").addEventListener("click", () => { toggleCrate(false); loadFromUrl(DJ.decks.A, $("crateUrl").value); });
+$("urlToB").addEventListener("click", () => { toggleCrate(false); loadFromUrl(DJ.decks.B, $("crateUrl").value); });
+
+$("expClose").addEventListener("click", () => $("expBanner").classList.add("hidden"));
+$("openCreditsLink").addEventListener("click", e => {
+  e.preventDefault();
+  guideDrawer.classList.add("open");
+  document.querySelectorAll("#guideTabs .chip").forEach(c => c.classList.toggle("on", c.dataset.lvl === "credits"));
+  renderGuide("credits");
+});
+
+/* =========================================================
+   BATCH 7 — HOVER TOOLTIPS (2D + 3D) & PRO DJ GUIDE (BEGINNER -> ADVANCED)
+   ========================================================= */
+let tipsOn = localStorage.getItem("calmdj_tips") !== "0";
+const tipBox = $("tipBox"), tipsBtn = $("tipsToggle");
+tipsBtn.classList.toggle("on", tipsOn);
+function showTip(text, x, y) {
+  if (!tipsOn || !text) { tipBox.classList.remove("show"); return; }
+  const parts = text.split(" — ");
+  tipBox.innerHTML = parts.length > 1 ? `<b>${parts[0]}</b>${parts.slice(1).join(" — ")}` : text;
+  tipBox.classList.add("show");
+  const r = tipBox.getBoundingClientRect();
+  tipBox.style.left = clamp(x + 14, 10, window.innerWidth - r.width - 10) + "px";
+  tipBox.style.top = clamp(y + 14, 10, window.innerHeight - r.height - 10) + "px";
+}
+function hideTip() { tipBox.classList.remove("show"); }
+tipsBtn.addEventListener("click", () => {
+  tipsOn = !tipsOn; localStorage.setItem("calmdj_tips", tipsOn ? "1" : "0");
+  tipsBtn.classList.toggle("on", tipsOn);
+  if (!tipsOn) hideTip();
+});
+
+const TIPS_3D = {
+  platter: id => `3D Vinyl Platter ${id} — Drag left/right while playing to pitch-bend; drag while stopped to scratch/scrub.`,
+  knob: (id, p) => `3D ${p.toUpperCase()} Knob (${id}) — Drag vertically to adjust; stays locked with 2D mixer.`,
+  fader: id => `3D Channel Fader ${id} — Drag up/down to adjust channel level.`,
+  xf: () => `3D Crossfader — Drag left/right to blend Deck A and Deck B.`
+};
+window.addEventListener("pointermove", e => {
+  if (!tipsOn) return;
+  const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+  if (el) { showTip(el.dataset.tip, e.clientX, e.clientY); return; }
+  if (e.target === canvas && !drag3D) {
+    const pick = scene.pick(scene.pointerX, scene.pointerY);
+    const md = pick && pick.hit && pick.pickedMesh && pick.pickedMesh.metadata;
+    if (md && TIPS_3D[md.kind]) { showTip(TIPS_3D[md.kind](md.id, md.param), e.clientX, e.clientY); return; }
+  }
+  hideTip();
+});
+
+const GUIDE_DATA = [
+  { lvl: "1", title: "1. Signal Flow & Gain Staging", hl: "#mxTrimA", body: "<p>Audio travels: <code>Trim</code> → <code>LR4 3-Band EQ</code> → <code>DJ Filter</code> → <code>Channel Fader</code> → <code>Crossfader</code> → <code>Master</code> → <code>5 ms Brickwall Limiter</code>.</p><p>Use <b>Trim</b> so both tracks hit roughly <code>-12 to -6 dBFS</code> on their channel meters before mixing. Keep Limiter <b>GR</b> under <code>3 dB</code> so transients stay punchy.</p>" },
+  { lvl: "1", title: "1. CDJ Cue vs Play & Turntable Inertia", hl: "#cueA", body: "<p>Pressing <b>Cue</b> while stopped sets a temporary anchor and previews while held. Pressing <b>Play</b> while holding Cue latches playback smoothly.</p><p>The 3D platter models 33⅓ RPM direct-drive inertia (<code>τ = 120 ms</code>) tied directly to audio speed.</p>" },
+  { lvl: "2", title: "2. Beatmatching & Platter Pitch-Bend", hl: "#pitchA", body: "<p>Match the <b>BPM</b> of incoming Deck B to Deck A using the Pitch fader, or click <b>Sync</b>. If beats drift slightly, drag the <b>3D Vinyl Platter</b> left/right to nudge phase without changing the pitch slider.</p>" },
+  { lvl: "3", title: "3. 16/32-Bar Phrasing & Bass Swap (LR4 EQ)", hl: "#mxLoA", body: "<p>Dance music changes every 8, 16, or 32 bars. Never run two full basslines together (causes mud & limiter clipping).</p><p><b>Pro move:</b> Cut <code>Lo</code> on incoming Deck B, fade Deck B in with its fader/crossfader, then swap <code>Lo B ↑</code> and <code>Lo A ↓</code> simultaneously on beat 1 of a phrase.</p>" },
+  { lvl: "3", title: "3. Crossfader Curves (Power vs Cut)", hl: "#curves", body: "<p>Use <b>Power</b> (equal-power cos/sin) for smooth house/techno blends with zero volume dip in the center. Switch to <b>Cut</b> (4% travel) for instant hip-hop/scratch drops.</p>" },
+  { lvl: "4", title: "4. Harmonic Mixing (Camelot Wheel)", hl: "#keyA", body: "<p>Each track shows a DSP Chromagram key (e.g. <code>8A·Am</code>). Mix tracks with the <b>same key</b>, <b>±1 step</b> (<code>7A ↔ 8A ↔ 9A</code>), or <b>relative major/minor</b> (<code>8A ↔ 8B</code>) to avoid dissonant clashes.</p>" },
+  { lvl: "5", title: "5. Slip Mode, Loops & Wash Transitions", hl: "#slipA", body: "<p>Enable <b>Slip</b> so the track timeline keeps advancing invisibly while you loop (<code>4</code>/<code>8</code>) or scrub/scratch — releasing snaps back in time.</p><p>Engage <b>Wash</b> or <b>Echo</b> on the outgoing deck, sweep <b>Filter</b> right (HP), and pull the fader down so the echo tail rings cleanly.</p>" },
+  { lvl: "5", title: "5. Keyboard DJ Shortcuts", hl: "#rlBar", body: "<p><code>Q</code>/<code>P</code> Play A/B · <code>Z</code>/<code>/</code> Hold Cue A/B · <code>S</code>/<code>K</code> Sync A/B · <code>1/2/3</code> & <code>8/9/0</code> Kill Lo/Mid/Hi · <code>←/→</code> Crossfader · <code>L</code> Crate · <code>H</code> Guide · <code>T</code> Tooltips.</p>" },
+  { lvl: "credits", title: "Credits, Open-Source Attribution & DSP Standards", hl: "#mixerPanel", body: "<p><b>Mixxx DJ Project</b> (<code>github.com/mixxxdj/mixxx</code>, GPL-2.0-or-later) — DSP architecture inspiration for Linkwitz-Riley 4th-order EQ isolation (<code>EngineFilterLinkwitzRiley4</code>), Auto-Gain loudness normalization (<code>AnalyzerGain</code>), Intro/Outro Auto-DJ phrasing (<code>AutoDJProcessor</code>), 3-band RGB waveforms, and Slip Mode (<code>EngineBuffer</code>).</p><p><b>Transitions DJ</b> (<code>dj.app</code>) — Web DJ layout & color-coded Camelot crate UX inspiration.</p><p><b>DSP & Standards:</b> Linkwitz-Riley LR4 phase-matched crossovers, Krumhansl-Schmuckler tonal key profiles, Goertzel DFT chromagram, ITU-R / EBU R128 loudness concepts, Babylon.js WebGL2, and Internet Archive CC Audio.</p><p><b>Author:</b> Dibyajyotee Ghosh · <a href='mailto:ZGODMR@gmail.com' style='color:var(--deck-a)'>ZGODMR@gmail.com</a></p>" }
+];
+
+const guideDrawer = $("guideDrawer"), guideBody = $("guideBody");
+function renderGuide(lvl = "all") {
+  guideBody.innerHTML = GUIDE_DATA.filter(g => lvl === "all" || g.lvl === lvl).map(g =>
+    `<div class="guide-card"><h4><span>${g.title}</span><button class="chip mini" data-hl="${g.hl}">Highlight</button></h4>${g.body}</div>`
+  ).join("");
+}
+renderGuide("all");
+$("openGuide").addEventListener("click", () => guideDrawer.classList.toggle("open"));
+$("guideClose").addEventListener("click", () => guideDrawer.classList.remove("open"));
+$("guideTabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-lvl]"); if (!b) return;
+  document.querySelectorAll("#guideTabs .chip").forEach(c => c.classList.toggle("on", c === b));
+  renderGuide(b.dataset.lvl);
+});
+guideBody.addEventListener("click", e => {
+  const b = e.target.closest("[data-hl]"); if (!b) return;
+  const target = document.querySelector(b.dataset.hl); if (!target) return;
+  target.classList.remove("pulse-hl"); void target.offsetWidth; target.classList.add("pulse-hl");
+  const r = target.getBoundingClientRect();
+  if (target.dataset.tip) showTip(target.dataset.tip, r.left, r.top - 12);
+});
+
+/* =========================================================
+   BATCH 8 — FULL CONTROL SYNC, KEYBOARD SHORTCUTS & LOCAL RL AI COPILOT / AUTO-DJ
+   ========================================================= */
+DJ.focused = "A";
+["A", "B"].forEach(id => $("panel" + id).addEventListener("pointerdown", () => { DJ.focused = id; }));
+
+DJ.setChannel = (id, param, val) => {
+  const ctrl = MIX_UI[id] && MIX_UI[id][param];
+  if (ctrl) ctrl.set(val);
+};
+DJ.setXF = x => setCrossfaderUI(x);
+
+const eqSaved = { A: { low: 0.5, mid: 0.5, high: 0.5 }, B: { low: 0.5, mid: 0.5, high: 0.5 } };
+function toggleEQKill(id, band) {
+  const cur = MIX_UI[id][band].get();
+  if (cur > 0.02) { eqSaved[id][band] = cur; MIX_UI[id][band].set(0); }
+  else MIX_UI[id][band].set(eqSaved[id][band] || 0.5);
+}
+
+window.addEventListener("keydown", e => {
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+  const k = e.key.toLowerCase();
+  if (e.repeat && k !== "arrowleft" && k !== "arrowright") return;
+  if (k === " ") { e.preventDefault(); DJ.togglePlay(DJ.decks[DJ.focused]); }
+  else if (k === "q") DJ.togglePlay(DJ.decks.A);
+  else if (k === "p") DJ.togglePlay(DJ.decks.B);
+  else if (k === "z") cueDown(DJ.decks.A);
+  else if (k === "/") { e.preventDefault(); cueDown(DJ.decks.B); }
+  else if (k === "s") syncDeck(DJ.decks.A);
+  else if (k === "k") syncDeck(DJ.decks.B);
+  else if (k === "1") toggleEQKill("A", "low");
+  else if (k === "2") toggleEQKill("A", "mid");
+  else if (k === "3") toggleEQKill("A", "high");
+  else if (k === "8") toggleEQKill("B", "low");
+  else if (k === "9") toggleEQKill("B", "mid");
+  else if (k === "0") toggleEQKill("B", "high");
+  else if (k === "arrowleft") setCrossfaderUI(audio.xfader - (e.shiftKey ? 0.08 : 0.03));
+  else if (k === "arrowright") setCrossfaderUI(audio.xfader + (e.shiftKey ? 0.08 : 0.03));
+  else if (k === "t") tipsBtn.click();
+  else if (k === "h") $("openGuide").click();
+  else if (k === "l") toggleCrate();
+});
+window.addEventListener("keyup", e => {
+  const k = e.key.toLowerCase();
+  if (k === "z") cueUp(DJ.decks.A);
+  else if (k === "/") cueUp(DJ.decks.B);
+});
+
+/* ---------- Contextual Bandit / Q-Learning RL Engine (localStorage, zero API keys) ---------- */
+const RL_KEY = "calmdj_rl_v1";
+const RL_ACTIONS = ["CUT_IN_LO", "BASS_SWAP", "SYNC_TEMPO", "LOOP_OUT_4", "WASH_OUT", "FILTER_BLEND", "TRIM_HEADROOM"];
+const RL = {
+  q: {}, n: {}, updates: 0, auto: false,
+  lastAction: null, lastState: null, lastAt: 0, anim: null, autoBusy: false,
+  load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(RL_KEY) || "{}");
+      if (s.q) this.q = s.q; if (s.n) this.n = s.n; if (s.updates) this.updates = s.updates;
+    } catch (_) {}
+  },
+  save() {
+    const keys = Object.keys(this.q);
+    if (keys.length > 160) {
+      keys.slice(0, keys.length - 160).forEach(k => { delete this.q[k]; delete this.n[k]; });
+    }
+    try { localStorage.setItem(RL_KEY, JSON.stringify({ q: this.q, n: this.n, updates: this.updates })); } catch (_) {}
+    $("rlStats").textContent = "Q:" + this.updates;
+  },
+  getState() {
+    const dA = DJ.decks.A, dB = DJ.decks.B;
+    const both = dA.playing && dB.playing;
+    const loA = MIX_UI.A.low.get(), loB = MIX_UI.B.low.get();
+    const bassClash = both && loA > 0.42 && loB > 0.42 && meterState.A.rms > -36 && meterState.B.rms > -36;
+    const bpmA = dA.bpm * (1 + dA.pitch), bpmB = dB.bpm * (1 + dB.pitch);
+    const tempoOff = both && dA.bpm > 0 && dB.bpm > 0 && Math.abs(bpmA - bpmB) > 0.35;
+    const out = audio.xfader < 0.5 ? dA : dB;
+    const inc = out.id === "A" ? dB : dA;
+    const nearEnd = out.playing && out.dur > 24 && ((out.outroStart > 0 && out.heard >= out.outroStart) || (out.dur - out.heard) < 18);
+    const hot = audio.limiterGR > 2.5;
+    const key = [both ? "B" : (dA.playing || dB.playing ? "1" : "0"), bassClash ? 1 : 0, tempoOff ? 1 : 0, nearEnd ? 1 : 0, hot ? 1 : 0].join("");
+    return { key, both, bassClash, tempoOff, nearEnd, hot, out, inc };
+  },
+  candidates(st) {
+    const acts = [];
+    if (st.hot) acts.push("TRIM_HEADROOM");
+    if (st.tempoOff) acts.push("SYNC_TEMPO");
+    if (st.bassClash) acts.push("CUT_IN_LO", "BASS_SWAP");
+    if (st.nearEnd && !st.out.loop.active) acts.push("LOOP_OUT_4");
+    if (st.both || st.nearEnd) acts.push("BASS_SWAP", "WASH_OUT", "FILTER_BLEND");
+    return acts.length ? [...new Set(acts)] : ["SYNC_TEMPO", "FILTER_BLEND"];
+  },
+  pick(st, explore = false) {
+    const acts = this.candidates(st), row = this.q[st.key] || (this.q[st.key] = {});
+    if (explore && Math.random() < Math.max(0.08, 0.25 / (1 + this.updates * 0.04))) {
+      return acts[Math.floor(Math.random() * acts.length)];
+    }
+    let best = acts[0], bestV = -1e9;
+    for (const a of acts) {
+      const prior = (a === "TRIM_HEADROOM" && st.hot) ? 0.5 : (a === "CUT_IN_LO" && st.bassClash) ? 0.45 : (a === "SYNC_TEMPO" && st.tempoOff) ? 0.4 : 0.1;
+      const v = (row[a] ?? prior);
+      if (v > bestV) { bestV = v; best = a; }
+    }
+    return best;
+  },
+  reward(val, stateKey, act) {
+    if (!stateKey || !act) return;
+    const row = this.q[stateKey] || (this.q[stateKey] = {});
+    const nRow = this.n[stateKey] || (this.n[stateKey] = {});
+    const cur = row[act] ?? 0.1;
+    nRow[act] = (nRow[act] || 0) + 1;
+    const lr = 1 / Math.min(8, nRow[act] + 1);
+    row[act] = clamp(cur + lr * (val - cur), -2, 2);
+    this.updates++;
+    this.save();
+  },
+  describe(act, st) {
+    const inc = st.inc.id, out = st.out.id;
+    const map = {
+      CUT_IN_LO: `Cut Lo on Deck ${inc} to prevent bass clash`,
+      BASS_SWAP: `Smooth EQ Bass Swap (${out} → ${inc})`,
+      SYNC_TEMPO: `Sync Deck ${inc} BPM & beat phase to ${out}`,
+      LOOP_OUT_4: `Engage 4-beat loop on outgoing Deck ${out}`,
+      WASH_OUT: `HP Wash Echo out ${out} & blend to ${inc}`,
+      FILTER_BLEND: `Filter sweep blend toward Deck ${inc}`,
+      TRIM_HEADROOM: `Ease Master headroom (GR ${audio.limiterGR.toFixed(1)} dB)`
+    };
+    return map[act] || act;
+  },
+  execute(act, st) {
+    const outId = st.out.id, incId = st.inc.id;
+    this.lastAction = act; this.lastState = st.key; this.lastAt = performance.now();
+    if (act === "CUT_IN_LO") {
+      DJ.setChannel(incId, "low", 0);
+    } else if (act === "SYNC_TEMPO") {
+      syncDeck(st.inc);
+    } else if (act === "LOOP_OUT_4") {
+      setLoop(st.out, 4);
+    } else if (act === "TRIM_HEADROOM") {
+      MIX_UI.master.set(Math.max(0.45, MIX_UI.master.get() - 0.08));
+    } else if (act === "BASS_SWAP") {
+      this.anim = { t: 0, dur: 4.0, outId, incId, kind: "swap", x0: audio.xfader, x1: incId === "B" ? 1 : 0 };
+    } else if (act === "WASH_OUT") {
+      document.querySelectorAll("#fxTypes .chip").forEach(c => c.classList.toggle("on", c.dataset.fx === "wash"));
+      document.querySelectorAll("#fxAssign .chip").forEach(c => c.classList.toggle("on", c.dataset.assign === outId));
+      audio.fx.type = "wash"; audio.fx.assign = outId; audio.fx.on = true;
+      $("fxOn").classList.add("on"); $("fxOn").textContent = "FX On";
+      audio.applyFX();
+      this.anim = { t: 0, dur: 4.5, outId, incId, kind: "wash", x0: audio.xfader, x1: incId === "B" ? 1 : 0 };
+    } else if (act === "FILTER_BLEND") {
+      this.anim = { t: 0, dur: 4.5, outId, incId, kind: "filter", x0: audio.xfader, x1: incId === "B" ? 1 : 0 };
+    }
+  }
+};
+RL.load(); RL.save();
+
+let suggested = { act: null, st: null };
+const rlMsg = $("rlMsg"), rlModeBtn = $("rlMode");
+rlModeBtn.addEventListener("click", async () => {
+  RL.auto = !RL.auto;
+  rlModeBtn.textContent = RL.auto ? "Auto-DJ On" : "RL Copilot";
+  rlModeBtn.classList.toggle("on", true);
+  rlModeBtn.classList.toggle("accent", RL.auto);
+  if (RL.auto) {
+    if (!(await ensureAudio())) return;
+    if (!DJ.decks.A.buf) await loadPracticeTrack(DJ.decks.A, PRACTICE_TRACKS[0]);
+    if (!DJ.decks.B.buf) await loadPracticeTrack(DJ.decks.B, PRACTICE_TRACKS[1]);
+    if (!DJ.decks.A.playing && !DJ.decks.B.playing) {
+      DJ.setXF(0); await DJ.togglePlay(DJ.decks.A);
+    }
+  }
+});
+
+$("rlApply").addEventListener("click", async () => {
+  if (!(await ensureAudio())) return;
+  if (!suggested.act) return;
+  RL.execute(suggested.act, suggested.st);
+  RL.reward(0.4, suggested.st.key, suggested.act);
+});
+$("rlUp").addEventListener("click", () => {
+  const act = RL.lastAction || suggested.act, st = RL.lastState || (suggested.st && suggested.st.key);
+  RL.reward(1.0, st, act);
+  rlMsg.textContent = "Learned +1.0 preference (" + (act || "mix") + ")";
+});
+$("rlDown").addEventListener("click", () => {
+  const act = RL.lastAction || suggested.act, st = RL.lastState || (suggested.st && suggested.st.key);
+  RL.reward(-1.0, st, act);
+  rlMsg.textContent = "Learned -1.0 penalty (" + (act || "mix") + ")";
+});
+
+// Implicit override detection: user touching crossfader/EQ right after an AI move teaches RL
+["pointerdown"].forEach(ev => $("mixerPanel").addEventListener(ev, () => {
+  if (RL.lastAction && performance.now() - RL.lastAt < 5000) {
+    RL.anim = null;
+    RL.reward(-0.6, RL.lastState, RL.lastAction);
+    RL.lastAction = null;
+  }
+}));
+
+let rlTickAccum = 0, autoPracticeIdx = 2;
+DJ.frame.push(dt => {
+  // Smooth RL transition animation
+  if (RL.anim) {
+    const a = RL.anim; a.t += dt;
+    const p = clamp(a.t / a.dur, 0, 1), s = p * p * (3 - 2 * p);
+    setCrossfaderUI(a.x0 + (a.x1 - a.x0) * s);
+    if (a.kind === "swap") {
+      DJ.setChannel(a.incId, "low", 0.5 * s);
+      DJ.setChannel(a.outId, "low", 0.5 * (1 - s));
+    } else if (a.kind === "wash") {
+      DJ.setChannel(a.outId, "filter", 0.5 + 0.38 * s);
+    } else if (a.kind === "filter") {
+      DJ.setChannel(a.outId, "filter", 0.5 + 0.3 * s);
+      DJ.setChannel(a.incId, "filter", 0.35 + 0.15 * s);
+    }
+    if (p >= 1) {
+      DJ.setChannel(a.outId, "filter", 0.5); DJ.setChannel(a.outId, "low", 0.5);
+      if (audio.fx.on && RL.auto) {
+        audio.fx.on = false; $("fxOn").classList.remove("on"); $("fxOn").textContent = "FX Off"; audio.applyFX();
+      }
+      RL.anim = null;
+      RL.reward(audio.limiterGR < 2.5 ? 0.6 : -0.3, RL.lastState, RL.lastAction);
+    }
+  }
+
+  rlTickAccum += dt;
+  if (rlTickAccum < 0.7) return;
+  rlTickAccum = 0;
+
+  const st = RL.getState();
+  const act = RL.pick(st, false);
+  suggested = { act, st };
+  if (!RL.auto && (!RL.lastAction || performance.now() - RL.lastAt > 2500)) {
+    rlMsg.textContent = (DJ.decks.A.buf || DJ.decks.B.buf) ? RL.describe(act, st) : "Load tracks or open Crate — RL coach ready.";
+  }
+
+  // Auto-DJ autonomous loop (no API keys; local Q-learning transitions)
+  if (RL.auto && !RL.anim && !RL.autoBusy && audio.ready) {
+    const out = st.out, inc = st.inc;
+    if (st.nearEnd) {
+      RL.autoBusy = true;
+      (async () => {
+        try {
+          if (!inc.buf || inc.pos >= inc.dur - 5) {
+            const p = PRACTICE_TRACKS[autoPracticeIdx % PRACTICE_TRACKS.length]; autoPracticeIdx++;
+            await loadPracticeTrack(inc, p);
+          }
+          if (inc.bpm && out.bpm) syncDeck(inc);
+          DJ.setChannel(inc.id, "low", 0);
+          if (!inc.playing) await DJ.togglePlay(inc);
+          const pickAct = RL.pick({ ...st, both: true, bassClash: false, tempoOff: false }, true);
+          const tAct = ["BASS_SWAP", "WASH_OUT", "FILTER_BLEND"].includes(pickAct) ? pickAct : "BASS_SWAP";
+          rlMsg.textContent = "Auto-DJ: " + RL.describe(tAct, st);
+          RL.execute(tAct, { ...st, out, inc });
+        } finally { RL.autoBusy = false; }
+      })();
+    }
+  }
+});
+</script>
+</body>
+</html>
