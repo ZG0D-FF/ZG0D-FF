@@ -93,38 +93,25 @@ body {
   transition: background 1.8s ease;
 }
 
-/* Subtle glass droplets at screen corners */
-#lens-layer {
+/* Realistic Windowpane Condensation & Distant Train Layers */
+#distant-train-canvas {
+  position: fixed;
+  left: 0;
+  bottom: 12vh;
+  width: 100vw;
+  height: 170px;
+  z-index: 2;
+  pointer-events: none;
+  filter: blur(1.4px);
+}
+#glass-rain-canvas {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
   z-index: 3;
   pointer-events: none;
-  overflow: hidden;
-}
-.lens-drop {
-  position: absolute;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: rgba(140, 184, 255, 0.12);
-  border: 1px solid rgba(140, 184, 255, 0.24);
-  backdrop-filter: blur(2px);
-  animation: lensDrop 7s ease-in-out infinite;
-}
-@keyframes lensDrop {
-  0%   { opacity: 0; transform: scale(0.6) translateY(0); }
-  20%  { opacity: 0.7; }
-  75%  { opacity: 0.5; transform: scale(1) translateY(22px); }
-  100% { opacity: 0; transform: scale(0.85) translateY(44px); }
-}
-
-/* Distant Train Silhouette */
-#distant-train {
-  position: fixed;
-  bottom: 26vh;
-  left: -820px;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 2s ease;
+  display: block;
 }
 
 .progress-bar {
@@ -343,27 +330,11 @@ main {
   letter-spacing: 0.14em;
 }
 
-/* Droplet Field */
+/* Atmospheric Section Spacer */
 .droplet-field {
   position: relative;
-  height: 110px;
+  height: 52px;
   margin: 0.5rem 0;
-}
-.droplet {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50% 50% 50% 8px;
-  transform: rotate(-45deg);
-  border: 1px solid rgba(140, 184, 255, 0.45);
-  background: rgba(140, 184, 255, 0.14);
-  animation: dropletFloat 3.6s ease-in-out infinite;
-}
-@keyframes dropletFloat {
-  0%   { opacity: 0; transform: rotate(-45deg) translateY(16px) scale(0.6); }
-  25%  { opacity: 0.75; }
-  75%  { opacity: 0.5; }
-  100% { opacity: 0; transform: rotate(-45deg) translateY(-48px) scale(1.1); }
 }
 
 /* Branching Choice Crossroads */
@@ -616,7 +587,6 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .lens-drop, .droplet { animation: none !important; }
 }
 </style>
 </head>
@@ -633,7 +603,8 @@ main {
 <div id="bg3" class="bg-layer"></div>
 <canvas id="babylon-rain-canvas" aria-hidden="true"></canvas>
 <div class="bg-overlay"></div>
-<div id="lens-layer" aria-hidden="true"></div>
+<canvas id="distant-train-canvas" aria-hidden="true"></canvas>
+<canvas id="glass-rain-canvas" aria-hidden="true"></canvas>
 
 <header id="rain-nav" aria-label="Rain navigation">
   <a href="#s0" class="nav-brand">Into the Rain</a>
@@ -897,21 +868,34 @@ const rainState = {
   });
   puddle.material = puddleMat;
 
-  /* 3D Parallax Rain Streaks via PointsCloudSystem */
-  const COUNT = 2200;
-  const pcs = new BABYLON.PointsCloudSystem('rainDrops', 2.0, scene);
-  const dropData = [];
-  pcs.addPoints(COUNT, (p) => {
-    const x = (Math.random() - 0.5) * 34;
+  /* 3D Parallax Angled Rain Streaks via LineSystem */
+  const COUNT = 1400;
+  const dropData = Array.from({ length: COUNT }, () => {
+    const x = (Math.random() - 0.5) * 32;
     const y = (Math.random() - 0.5) * 22;
-    const z = -5 + Math.random() * 18;
-    p.position = new BABYLON.Vector3(x, y, z);
-    p.color = new BABYLON.Color4(0.65, 0.82, 1.0, 0.42);
-    dropData.push({ speed: 8 + Math.random() * 10, depthAlpha: 0.22 + (1 - (z + 5) / 18) * 0.48 });
+    const z = -4.5 + Math.random() * 17;
+    return {
+      x, y, z,
+      speed: 11 + Math.random() * 13,
+      len: 0.42 + Math.random() * 0.58,
+      depthAlpha: 0.16 + (1 - (z + 4.5) / 17) * 0.46
+    };
   });
-  pcs.buildMeshAsync().then((mesh) => {
-    if (mesh) mesh.isPickable = false;
-  });
+  const rainLines = dropData.map((d) => [
+    new BABYLON.Vector3(d.x, d.y + d.len, d.z),
+    new BABYLON.Vector3(d.x - d.len * 0.14, d.y, d.z)
+  ]);
+  const rainColors = dropData.map(() => [
+    new BABYLON.Color4(0.62, 0.8, 1.0, 0.0),
+    new BABYLON.Color4(0.62, 0.8, 1.0, 0.35)
+  ]);
+  const lineMesh = BABYLON.MeshBuilder.CreateLineSystem('rainStreaks', {
+    lines: rainLines,
+    colors: rainColors,
+    updatable: true,
+    useVertexAlpha: true
+  }, scene);
+  lineMesh.isPickable = false;
 
   window.addEventListener('resize', () => engine.resize());
   let tabPaused = false;
@@ -928,11 +912,11 @@ const rainState = {
     rainState.intensity += (rainState.targetIntensity - rainState.intensity) * 0.06;
 
     /* Calm storm lightning flash */
-    if (!REDUCED_MOTION && rainState.intensity > 0.42) {
+    if (rainState.intensity > 0.36) {
       nextLightning -= dt;
       if (nextLightning <= 0) {
         rainState.lightningFlash = 0.85;
-        nextLightning = 4 + Math.random() * 7;
+        nextLightning = 4.5 + Math.random() * 7.5;
         if (rainState.soundActive && window._playWebAudioThunder) {
           window._playWebAudioThunder();
         }
@@ -945,29 +929,36 @@ const rainState = {
     scene.clearColor.g = 0.027 + f * 0.18;
     scene.clearColor.b = 0.043 + f * 0.26;
 
-    if (pcs.mesh && !REDUCED_MOTION) {
-      const pathMult = rainState.chosenPath === 'a' ? 1.35 : (rainState.chosenPath === 'b' ? 0.72 : 1.0);
-      const speedMult = (0.45 + rainState.intensity * 1.15) * pathMult;
-      const activeRatio = Math.min(1, 0.22 + rainState.intensity * 0.78);
+    const pathMult = rainState.chosenPath === 'a' ? 1.35 : (rainState.chosenPath === 'b' ? 0.72 : 1.0);
+    const speedMult = (0.48 + rainState.intensity * 1.15) * pathMult;
+    const activeRatio = Math.min(1, 0.28 + rainState.intensity * 0.72);
+    const tint = rainState.profile === 'fast' ? [0.76, 0.85, 0.98] : [0.62, 0.8, 1.0];
 
-      pcs.updateParticle = (p) => {
-        const meta = dropData[p.idx];
-        const visible = (p.idx / COUNT) <= activeRatio;
-        p.position.y -= meta.speed * speedMult * dt;
-        p.position.x -= meta.speed * 0.16 * speedMult * dt;
-        if (p.position.y < -11) {
-          p.position.y = 11;
-          p.position.x = (Math.random() - 0.5) * 34;
-        }
-        const tint = rainState.profile === 'fast' ? [0.72, 0.82, 0.96] : [0.58, 0.78, 1.0];
-        p.color.r = tint[0];
-        p.color.g = tint[1];
-        p.color.b = tint[2];
-        p.color.a = visible ? meta.depthAlpha * (0.45 + rainState.intensity * 0.55) : 0.0;
-        return p;
-      };
-      pcs.setParticles();
+    for (let i = 0; i < COUNT; i++) {
+      const p = dropData[i];
+      const visible = (i / COUNT) <= activeRatio;
+      p.y -= p.speed * speedMult * dt;
+      p.x -= p.speed * 0.14 * speedMult * dt;
+      if (p.y < -11.5) {
+        p.y = 11.5;
+        p.x = (Math.random() - 0.5) * 32;
+      }
+      const l = visible ? p.len * (0.75 + speedMult * 0.35) : 0.001;
+      const dx = l * 0.14;
+      rainLines[i][0].set(p.x + dx, p.y + l, p.z);
+      rainLines[i][1].set(p.x, p.y, p.z);
+
+      const cHead = rainColors[i][1];
+      cHead.r = tint[0];
+      cHead.g = tint[1];
+      cHead.b = tint[2];
+      cHead.a = visible ? p.depthAlpha * (0.4 + rainState.intensity * 0.6 + f * 0.35) : 0.0;
     }
+    BABYLON.MeshBuilder.CreateLineSystem(null, {
+      lines: rainLines,
+      colors: rainColors,
+      instance: lineMesh
+    });
 
     puddleMat.setFloat('time', time);
     puddleMat.setFloat('intensity', rainState.intensity);
@@ -1045,6 +1036,55 @@ const rainState = {
       f.connect(g);
       g.connect(webCtx.destination);
       s.start();
+    } catch (e) {}
+  };
+
+  window._playDistantTrainAudio = function () {
+    if (!rainState.soundActive) return;
+    try {
+      ensureWebAudioFallback();
+      if (!webCtx) return;
+      const now = webCtx.currentTime;
+      /* Muffled distant rail rumble */
+      const buf = webCtx.createBuffer(1, webCtx.sampleRate * 5.0, webCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / webCtx.sampleRate;
+        const cadence = 0.65 + 0.35 * Math.sin(t * 21) * Math.sin(t * 21);
+        d[i] = (Math.random() * 2 - 1) * cadence;
+      }
+      const s = webCtx.createBufferSource();
+      s.buffer = buf;
+      const lp = webCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 115;
+      const g = webCtx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 1.6);
+      g.gain.linearRampToValueAtTime(0.001, now + 4.9);
+      s.connect(lp);
+      lp.connect(g);
+      g.connect(webCtx.destination);
+      s.start(now);
+
+      /* Distant rain-muffled two-tone commuter horn */
+      [277, 349].forEach((freq) => {
+        const osc = webCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const hFilter = webCtx.createBiquadFilter();
+        hFilter.type = 'lowpass';
+        hFilter.frequency.value = 390;
+        const hg = webCtx.createGain();
+        hg.gain.setValueAtTime(0.0001, now + 0.6);
+        hg.gain.linearRampToValueAtTime(0.016, now + 1.0);
+        hg.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+        osc.connect(hFilter);
+        hFilter.connect(hg);
+        hg.connect(webCtx.destination);
+        osc.start(now + 0.6);
+        osc.stop(now + 2.5);
+      });
     } catch (e) {}
   };
 
@@ -1144,37 +1184,208 @@ const rainState = {
     lastBg = idx;
   }
 
-  /* Droplets & Lens Drops */
-  function spawnField(id) {
-    const c = document.getElementById(id);
-    if (!c) return;
-    for (let i = 0; i < 14; i++) {
-      const d = document.createElement('div');
-      d.className = 'droplet';
-      d.style.left = `${8 + Math.random() * 84}%`;
-      d.style.top = `${15 + Math.random() * 70}%`;
-      d.style.animationDuration = `${2.6 + Math.random() * 2.4}s`;
-      d.style.animationDelay = `${Math.random() * 3}s`;
-      c.appendChild(d);
-    }
-  }
-  spawnField('droplets1');
-  spawnField('droplets2');
+  /* Realistic Windowpane Condensation & Gravity Trickle Physics */
+  (function WindowGlassRain() {
+    const glassCanvas = document.getElementById('glass-rain-canvas');
+    if (!glassCanvas) return;
+    const gCtx = glassCanvas.getContext('2d');
+    let GW = 0, GH = 0;
 
-  const lens = document.getElementById('lens-layer');
-  if (lens) {
-    [
-      { top: '8%', left: '88%', w: 14, h: 18, d: 0 },
-      { top: '14%', left: '92%', w: 9, h: 12, d: 1.5 },
-      { top: '84%', left: '5%', w: 16, h: 20, d: 0.9 },
-      { top: '76%', left: '9%', w: 10, h: 13, d: 2.3 }
-    ].forEach((p) => {
-      const d = document.createElement('div');
-      d.className = 'lens-drop';
-      d.style.cssText = `top:${p.top};left:${p.left};width:${p.w}px;height:${p.h}px;animation-delay:${p.d}s;`;
-      lens.appendChild(d);
-    });
-  }
+    function resizeGlass() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      GW = window.innerWidth;
+      GH = window.innerHeight;
+      glassCanvas.width = GW * dpr;
+      glassCanvas.height = GH * dpr;
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeGlass();
+    window.addEventListener('resize', resizeGlass);
+
+    const staticBeads = Array.from({ length: 240 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.7 + Math.random() * 1.9,
+      maxR: 1.4 + Math.random() * 2.1,
+      growth: 0.012 + Math.random() * 0.025,
+      squash: 0.92 + Math.random() * 0.24
+    }));
+
+    function makeRunner(startY) {
+      return {
+        x: Math.random() * (GW || window.innerWidth),
+        y: startY !== undefined ? startY : Math.random() * (GH || window.innerHeight) * 0.45,
+        r: 2.1 + Math.random() * 2.2,
+        vy: 14 + Math.random() * 26,
+        vx: (Math.random() - 0.5) * 6,
+        wobblePh: Math.random() * 6.28,
+        stickTimer: 0,
+        sticking: Math.random() < 0.35,
+        trail: []
+      };
+    }
+
+    const runners = Array.from({ length: 26 }, (_, i) => makeRunner((i / 26) * window.innerHeight));
+    const trailDrops = [];
+
+    function drawRealGlassBead(x, y, r, sy, flash, warm) {
+      /* Upper internal refraction shadow (no cartoonish outline!) */
+      gCtx.save();
+      gCtx.translate(x, y);
+      gCtx.scale(1, sy);
+
+      const shadowGrad = gCtx.createRadialGradient(0, -r * 0.35, r * 0.1, 0, 0, r * 1.15);
+      shadowGrad.addColorStop(0, 'rgba(2, 5, 11, 0.56)');
+      shadowGrad.addColorStop(0.75, 'rgba(10, 18, 32, 0.24)');
+      shadowGrad.addColorStop(1, 'rgba(10, 18, 32, 0)');
+      gCtx.fillStyle = shadowGrad;
+      gCtx.beginPath();
+      gCtx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
+      gCtx.fill();
+
+      /* Soft refracted inner lens glow (cool rain + subtle sodium warmth + lightning) */
+      const innerGrad = gCtx.createRadialGradient(r * 0.12, r * 0.32, 0, 0, 0, r);
+      const highlight = 0.22 + flash * 0.38;
+      if (warm > 0.2) {
+        innerGrad.addColorStop(0, `rgba(255, 224, 175, ${highlight * 0.95})`);
+        innerGrad.addColorStop(0.55, `rgba(170, 200, 235, ${highlight * 0.35})`);
+      } else {
+        innerGrad.addColorStop(0, `rgba(215, 235, 255, ${highlight})`);
+        innerGrad.addColorStop(0.55, `rgba(120, 165, 220, ${highlight * 0.28})`);
+      }
+      innerGrad.addColorStop(1, 'rgba(100, 145, 200, 0)');
+      gCtx.fillStyle = innerGrad;
+      gCtx.beginPath();
+      gCtx.arc(0, 0, r, 0, Math.PI * 2);
+      gCtx.fill();
+
+      /* Razor-thin bottom meniscus glint */
+      if (r >= 1.35) {
+        gCtx.strokeStyle = `rgba(235, 246, 255, ${0.28 + flash * 0.45})`;
+        gCtx.lineWidth = Math.max(0.55, r * 0.16);
+        gCtx.lineCap = 'round';
+        gCtx.beginPath();
+        gCtx.arc(0, r * 0.08, r * 0.72, Math.PI * 0.18, Math.PI * 0.82);
+        gCtx.stroke();
+      }
+      gCtx.restore();
+    }
+
+    let last = performance.now();
+    let hidden = false;
+    document.addEventListener('visibilitychange', () => { hidden = document.hidden; });
+
+    function glassFrame(now) {
+      requestAnimationFrame(glassFrame);
+      if (hidden) { last = now; return; }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now * 0.001;
+      const inten = rainState.intensity;
+      const flash = rainState.lightningFlash;
+
+      gCtx.clearRect(0, 0, GW, GH);
+
+      /* 1. Static condensation beads clinging to dark windowpane */
+      const activeStatic = Math.floor(110 + inten * 130);
+      for (let i = 0; i < activeStatic; i++) {
+        const b = staticBeads[i];
+        b.r = Math.min(b.maxR, b.r + b.growth * (0.4 + inten) * dt);
+        const bx = b.x * GW;
+        const by = b.y * GH;
+        const jitter = inten > 0.5 ? Math.sin(t * 14 + i) * 0.18 : 0;
+        drawRealGlassBead(bx + jitter, by, b.r, b.squash, flash, (i % 7 === 0) ? 0.35 : 0);
+      }
+
+      /* 2. Fading wet streaks + left-behind micro droplets from recent trickles */
+      for (let i = trailDrops.length - 1; i >= 0; i--) {
+        const td = trailDrops[i];
+        td.life -= dt;
+        if (td.life <= 0) {
+          trailDrops.splice(i, 1);
+          continue;
+        }
+        const a = Math.min(1, td.life / td.maxLife);
+        gCtx.fillStyle = `rgba(175, 208, 242, ${a * 0.16})`;
+        gCtx.beginPath();
+        gCtx.arc(td.x, td.y, td.r * (0.65 + a * 0.35), 0, Math.PI * 2);
+        gCtx.fill();
+      }
+
+      /* 3. Gravity trickle runners with stick-slip physics & bead coalescence */
+      const activeRunners = Math.min(runners.length, Math.floor(10 + inten * 16));
+      for (let i = 0; i < activeRunners; i++) {
+        const rn = runners[i];
+        rn.stickTimer -= dt;
+        if (rn.stickTimer <= 0) {
+          rn.sticking = Math.random() < (rn.r > 3.1 ? 0.18 : 0.42);
+          rn.stickTimer = rn.sticking ? (0.14 + Math.random() * 0.55) : (0.35 + Math.random() * 1.1);
+        }
+
+        if (!rn.sticking) {
+          rn.wobblePh += dt * (4 + Math.random() * 4);
+          const windPush = -3.5 * inten;
+          rn.vx += (Math.sin(rn.wobblePh) * 18 + (Math.random() - 0.5) * 28 + windPush) * dt;
+          rn.vx *= 0.92;
+          const gravitySpeed = (18 + rn.r * rn.r * 3.4) * (0.75 + inten * 0.65);
+          rn.vy += (gravitySpeed - rn.vy) * 0.1;
+
+          rn.x += rn.vx * dt;
+          rn.y += rn.vy * dt;
+
+          /* Coalesce nearby static beads in trickle corridor */
+          for (let j = 0; j < activeStatic; j++) {
+            const b = staticBeads[j];
+            const bx = b.x * GW, by = b.y * GH;
+            const dx = bx - rn.x, dy = by - rn.y;
+            const hitR = rn.r + b.r + 3;
+            if (dx * dx + dy * dy < hitR * hitR) {
+              rn.r = Math.min(4.6, Math.hypot(rn.r, b.r * 0.55));
+              rn.vy += 6;
+              b.r = 0.45;
+              b.x = Math.random();
+              b.y = Math.random();
+            }
+          }
+
+          /* Leave glistening moisture trail segment + occasional micro-bead */
+          rn.trail.push({ x: rn.x, y: rn.y, life: 1.8 });
+          if (rn.trail.length > 26) rn.trail.shift();
+          if (Math.random() < 0.28 && trailDrops.length < 260) {
+            trailDrops.push({
+              x: rn.x + (Math.random() - 0.5) * 1.4,
+              y: rn.y - rn.r * 0.6,
+              r: 0.65 + Math.random() * 0.95,
+              life: 2.8 + Math.random() * 2.2,
+              maxLife: 4.5
+            });
+          }
+        }
+
+        /* Draw glistening wet track behind runner */
+        if (rn.trail.length > 1) {
+          for (let k = 1; k < rn.trail.length; k++) {
+            const p0 = rn.trail[k - 1], p1 = rn.trail[k];
+            p0.life -= dt * 0.65;
+            const alpha = Math.max(0, Math.min(0.22, (k / rn.trail.length) * 0.18 + flash * 0.12));
+            gCtx.strokeStyle = `rgba(175, 208, 245, ${alpha})`;
+            gCtx.lineWidth = Math.max(0.6, rn.r * 0.28 * (k / rn.trail.length));
+            gCtx.beginPath();
+            gCtx.moveTo(p0.x, p0.y);
+            gCtx.lineTo(p1.x, p1.y);
+            gCtx.stroke();
+          }
+        }
+
+        drawRealGlassBead(rn.x, rn.y, rn.r, 1.18, flash, (i % 4 === 0) ? 0.4 : 0);
+
+        if (rn.y > GH + 20 || rn.x < -20 || rn.x > GW + 20) {
+          Object.assign(rn, makeRunner(-12 - Math.random() * 60));
+        }
+      }
+    }
+    requestAnimationFrame(glassFrame);
+  })();
 
   /* Branching Crossroads */
   const btnA = document.getElementById('btn-path-a');
@@ -1321,36 +1532,264 @@ const rainState = {
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  /* Gentle Distant Train Silhouette */
-  if (!REDUCED_MOTION) {
-    const train = document.createElement('div');
-    train.id = 'distant-train';
-    let svg = '<svg width="720" height="24" viewBox="0 0 720 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:blur(1.2px);"><rect x="0" y="8" width="720" height="12" rx="2" fill="rgba(10,12,20,0.85)"/>';
-    for (let i = 10; i < 700; i += 32) {
-      svg += `<rect x="${i}" y="11" width="18" height="4" rx="1" fill="rgba(230,186,122,0.65)"/>`;
-    }
-    train.innerHTML = svg + '</svg>';
-    document.body.appendChild(train);
+  /* Cinematic Realistic Distant Midnight Commuter Train */
+  (function DistantTrainStage() {
+    const tCanvas = document.getElementById('distant-train-canvas');
+    if (!tCanvas) return;
+    const tCtx = tCanvas.getContext('2d');
+    let TW = 0, TH = 170;
 
-    let running = false;
-    function passTrain() {
-      if (running || window.scrollY < window.innerHeight * 0.6) return;
-      running = true;
-      let x = -760;
-      train.style.opacity = '0.25';
-      function step() {
-        x += 1.4;
-        train.style.left = `${x}px`;
-        if (x < window.innerWidth + 60) requestAnimationFrame(step);
-        else { train.style.opacity = '0'; setTimeout(() => { running = false; }, 2000); }
-      }
-      requestAnimationFrame(step);
+    function resizeTrain() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      TW = window.innerWidth;
+      TH = 170;
+      tCanvas.width = TW * dpr;
+      tCanvas.height = TH * dpr;
+      tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    setInterval(passTrain, 38000);
-  }
+    resizeTrain();
+    window.addEventListener('resize', resizeTrain);
+
+    const CARS = 8;
+    const CAR_W = 84;
+    const CAR_GAP = 2.5;
+    const TOTAL_W = CARS * (CAR_W + CAR_GAP);
+    let active = false;
+    let dir = 1; // 1 = left->right, -1 = right->left
+    let trainX = -TOTAL_W;
+    let speed = 152;
+    let arcTimer = 0;
+    let arcCar = -1;
+    let stageAlpha = 0;
+
+    /* Per-window subtle occupancy seed */
+    const carSeeds = Array.from({ length: CARS }, () => ({
+      dim: Math.random() < 0.25 ? 0.42 : 0.76,
+      shadows: Array.from({ length: 7 }, () => Math.random() < 0.42)
+    }));
+
+    function triggerTrain() {
+      if (active || document.hidden) return;
+      if (window.scrollY < window.innerHeight * 0.32) return;
+      active = true;
+      dir = Math.random() < 0.65 ? 1 : -1;
+      speed = 135 + Math.random() * 48;
+      trainX = dir === 1 ? -TOTAL_W - 240 : TW + 240;
+      if (rainState.soundActive && window._playDistantTrainAudio) {
+        window._playDistantTrainAudio();
+      }
+    }
+
+    setTimeout(triggerTrain, 4500);
+    setInterval(triggerTrain, 26000);
+
+    const TRACK_Y = 114;
+    let last = performance.now();
+    let hidden = false;
+    document.addEventListener('visibilitychange', () => { hidden = document.hidden; });
+
+    function drawViaduct(alpha, flash) {
+      tCtx.save();
+      tCtx.globalAlpha = alpha * (0.34 + flash * 0.18);
+
+      /* Thin distant overhead catenary wire */
+      tCtx.strokeStyle = 'rgba(130, 160, 200, 0.16)';
+      tCtx.lineWidth = 0.6;
+      tCtx.beginPath();
+      tCtx.moveTo(0, TRACK_Y - 19);
+      tCtx.lineTo(TW, TRACK_Y - 19);
+      tCtx.stroke();
+
+      /* Sparse catenary poles + distant pinhole signal lamps */
+      for (let mx = 80; mx < TW; mx += 210) {
+        tCtx.fillStyle = 'rgba(8, 12, 20, 0.52)';
+        tCtx.fillRect(mx, TRACK_Y - 22, 1.5, 22);
+        if (Math.floor(mx / 210) % 2 === 1) {
+          const sigColor = (Math.floor(mx) % 3 === 0) ? 'rgba(95, 225, 165, 0.48)' : 'rgba(235, 175, 85, 0.5)';
+          const sg = tCtx.createRadialGradient(mx + 3, TRACK_Y - 16, 0, mx + 3, TRACK_Y - 16, 5);
+          sg.addColorStop(0, sigColor);
+          sg.addColorStop(1, 'rgba(0,0,0,0)');
+          tCtx.fillStyle = sg;
+          tCtx.beginPath();
+          tCtx.arc(mx + 3, TRACK_Y - 16, 5, 0, Math.PI * 2);
+          tCtx.fill();
+        }
+      }
+
+      /* Viaduct railbed blending into horizon darkness */
+      const slabGrad = tCtx.createLinearGradient(0, TRACK_Y, 0, TRACK_Y + 26);
+      slabGrad.addColorStop(0, 'rgba(10, 14, 22, 0.78)');
+      slabGrad.addColorStop(0.35, 'rgba(6, 9, 14, 0.45)');
+      slabGrad.addColorStop(1, 'rgba(5, 7, 11, 0)');
+      tCtx.fillStyle = slabGrad;
+      tCtx.fillRect(0, TRACK_Y, TW, 26);
+
+      const pierGrad = tCtx.createLinearGradient(0, TRACK_Y + 6, 0, TH);
+      pierGrad.addColorStop(0, 'rgba(7, 10, 16, 0.42)');
+      pierGrad.addColorStop(1, 'rgba(5, 7, 11, 0)');
+      tCtx.fillStyle = pierGrad;
+      for (let px = 50; px < TW; px += 155) {
+        tCtx.fillRect(px, TRACK_Y + 6, 7, TH - TRACK_Y);
+      }
+      tCtx.restore();
+    }
+
+    function trainFrame(now) {
+      requestAnimationFrame(trainFrame);
+      if (hidden) { last = now; return; }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      const visibleSection = window.scrollY >= window.innerHeight * 0.28;
+      const wantAlpha = active ? 0.72 : (visibleSection ? 0.22 : 0.0);
+      stageAlpha += (wantAlpha - stageAlpha) * 0.04;
+
+      tCtx.clearRect(0, 0, TW, TH);
+      if (stageAlpha < 0.01 && !active) return;
+
+      drawViaduct(stageAlpha, rainState.lightningFlash);
+
+      if (active) {
+        trainX += dir * speed * dt;
+        arcTimer -= dt;
+        if (arcTimer <= 0 && rainState.intensity > 0.35 && Math.random() < 0.03) {
+          arcTimer = 0.09;
+          arcCar = Math.floor(Math.random() * CARS);
+        }
+
+        const leadX = dir === 1 ? trainX + TOTAL_W : trainX;
+        const tailX = dir === 1 ? trainX : trainX + TOTAL_W;
+        const fogAtten = Math.max(0.45, 1.0 - rainState.intensity * 0.35);
+
+        /* 1. Soft Gaussian rain-diffused headlight mist bloom (NO sharp cone edges or halo ring!) */
+        tCtx.save();
+        tCtx.globalCompositeOperation = 'screen';
+        tCtx.translate(leadX, TRACK_Y - 5.5);
+        tCtx.scale(dir * 5.2, 0.78);
+        const beamMist = tCtx.createRadialGradient(8, 0, 0, 8, 0, 38);
+        beamMist.addColorStop(0, `rgba(255, 244, 214, ${0.42 * fogAtten})`);
+        beamMist.addColorStop(0.22, `rgba(245, 220, 175, ${0.16 * fogAtten})`);
+        beamMist.addColorStop(0.65, `rgba(215, 220, 235, ${0.04 * fogAtten})`);
+        beamMist.addColorStop(1, 'rgba(200, 215, 235, 0)');
+        tCtx.fillStyle = beamMist;
+        tCtx.beginPath();
+        tCtx.arc(8, 0, 38, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.restore();
+
+        /* Crisp tiny warm pinpoint lamp at cab nose */
+        const lampDot = tCtx.createRadialGradient(leadX, TRACK_Y - 5.5, 0, leadX, TRACK_Y - 5.5, 7);
+        lampDot.addColorStop(0, 'rgba(255, 250, 235, 0.92)');
+        lampDot.addColorStop(0.45, 'rgba(255, 224, 168, 0.28)');
+        lampDot.addColorStop(1, 'rgba(255, 215, 150, 0)');
+        tCtx.fillStyle = lampDot;
+        tCtx.beginPath();
+        tCtx.arc(leadX, TRACK_Y - 5.5, 7, 0, Math.PI * 2);
+        tCtx.fill();
+
+        /* 2. Distant sleek 8-car commuter consist blurred in rain mist */
+        for (let c = 0; c < CARS; c++) {
+          const cx = trainX + c * (CAR_W + CAR_GAP);
+          const seed = carSeeds[c];
+          const isLeftEnd = c === 0;
+          const isRightEnd = c === CARS - 1;
+
+          /* Soft wet-deck / misty water shimmer below car */
+          const spill = tCtx.createLinearGradient(0, TRACK_Y, 0, TRACK_Y + 26);
+          spill.addColorStop(0, `rgba(240, 185, 115, ${0.09 * seed.dim * fogAtten})`);
+          spill.addColorStop(1, 'rgba(240, 185, 115, 0)');
+          tCtx.fillStyle = spill;
+          tCtx.fillRect(cx + 2, TRACK_Y, CAR_W - 4, 26);
+
+          /* Tapered sleek car body silhouette */
+          tCtx.fillStyle = 'rgba(7, 10, 17, 0.9)';
+          tCtx.beginPath();
+          if (isLeftEnd && dir === -1) {
+            tCtx.moveTo(cx, TRACK_Y - 1.5);
+            tCtx.lineTo(cx + 7, TRACK_Y - 12);
+            tCtx.lineTo(cx + CAR_W, TRACK_Y - 12);
+            tCtx.lineTo(cx + CAR_W, TRACK_Y - 1.5);
+          } else if (isRightEnd && dir === 1) {
+            tCtx.moveTo(cx, TRACK_Y - 1.5);
+            tCtx.lineTo(cx, TRACK_Y - 12);
+            tCtx.lineTo(cx + CAR_W - 7, TRACK_Y - 12);
+            tCtx.lineTo(cx + CAR_W, TRACK_Y - 1.5);
+          } else {
+            tCtx.rect(cx, TRACK_Y - 12, CAR_W, 10.5);
+          }
+          tCtx.closePath();
+          tCtx.fill();
+
+          /* Roof pantograph on cars 2 & 5 + rare wet-wire electric arc flash */
+          if (c === 2 || c === 5) {
+            tCtx.strokeStyle = 'rgba(18, 25, 38, 0.72)';
+            tCtx.lineWidth = 0.8;
+            tCtx.beginPath();
+            tCtx.moveTo(cx + 38, TRACK_Y - 12);
+            tCtx.lineTo(cx + 42, TRACK_Y - 15.5);
+            tCtx.lineTo(cx + 39, TRACK_Y - 19);
+            tCtx.stroke();
+            if (arcTimer > 0 && arcCar === c) {
+              const sg = tCtx.createRadialGradient(cx + 39, TRACK_Y - 19, 0, cx + 39, TRACK_Y - 19, 10);
+              sg.addColorStop(0, 'rgba(235, 248, 255, 0.9)');
+              sg.addColorStop(0.4, 'rgba(130, 200, 255, 0.42)');
+              sg.addColorStop(1, 'rgba(130, 200, 255, 0)');
+              tCtx.fillStyle = sg;
+              tCtx.beginPath();
+              tCtx.arc(cx + 39, TRACK_Y - 19, 10, 0, Math.PI * 2);
+              tCtx.fill();
+            }
+          }
+
+          /* Continuous motion-softened window ribbon glow behind window slits */
+          tCtx.fillStyle = `rgba(255, 194, 118, ${seed.dim * 0.14 * fogAtten})`;
+          tCtx.fillRect(cx + 5, TRACK_Y - 10, CAR_W - 10, 5.5);
+
+          /* Tiny distant frosted warm window slits */
+          for (let w = 0; w < 7; w++) {
+            const wx = cx + 7.5 + w * 10.2;
+            const wy = TRACK_Y - 8.6;
+            const alpha = seed.dim * fogAtten * (0.55 + 0.14 * Math.sin(w * 2.1 + c));
+            tCtx.fillStyle = `rgba(255, 212, 148, ${alpha})`;
+            tCtx.fillRect(wx, wy, 6.2, 2.7);
+            if (seed.shadows[w]) {
+              tCtx.fillStyle = 'rgba(18, 12, 10, 0.45)';
+              tCtx.fillRect(wx + 2, wy + 0.6, 1.8, 2.1);
+            }
+          }
+        }
+
+        /* 3. Ruby red rear tail marker pinprick fading in rain mist */
+        const tailGlow = tCtx.createRadialGradient(tailX, TRACK_Y - 5.5, 0, tailX, TRACK_Y - 5.5, 9);
+        tailGlow.addColorStop(0, `rgba(255, 68, 58, ${0.72 * fogAtten})`);
+        tailGlow.addColorStop(0.4, 'rgba(255, 48, 42, 0.18)');
+        tailGlow.addColorStop(1, 'rgba(255, 48, 42, 0)');
+        tCtx.fillStyle = tailGlow;
+        tCtx.beginPath();
+        tCtx.arc(tailX, TRACK_Y - 5.5, 9, 0, Math.PI * 2);
+        tCtx.fill();
+
+        const done = dir === 1 ? trainX > TW + 160 : trainX + TOTAL_W < -160;
+        if (done) active = false;
+      }
+
+      /* Soft horizontal fog edge fade across viaduct + train */
+      tCtx.save();
+      tCtx.globalCompositeOperation = 'destination-in';
+      const maskGrad = tCtx.createLinearGradient(0, 0, TW, 0);
+      maskGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      maskGrad.addColorStop(0.14, 'rgba(0,0,0,1)');
+      maskGrad.addColorStop(0.86, 'rgba(0,0,0,1)');
+      maskGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      tCtx.fillStyle = maskGrad;
+      tCtx.fillRect(0, 0, TW, TH);
+      tCtx.restore();
+    }
+    requestAnimationFrame(trainFrame);
+  })();
 
   /* Subtle Atmospheric Ghost Video Reflection */
-  if (!REDUCED_MOTION) {
+  (function GhostReflections() {
     const CDN = 'https://media.githubusercontent.com/media/ZG0D-FF/ZG0D-FF/main/';
     const isGh = window.location.hostname === 'github.io' || window.location.hostname.endsWith('.github.io');
     const vids = [
@@ -1377,7 +1816,7 @@ const rainState = {
         }, 5500);
       }).catch(() => { v.remove(); playing = false; });
     }, 28000);
-  }
+  })();
 })();
 </script>
 </body>

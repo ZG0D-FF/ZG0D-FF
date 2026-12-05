@@ -67,7 +67,7 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 0;
+  z-index: 2;
   pointer-events: none;
   display: block;
   outline: none;
@@ -221,7 +221,7 @@ section {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  z-index: 5;
+  z-index: auto;
   overflow: hidden;
   padding: 6.5rem 0;
 }
@@ -761,7 +761,7 @@ const waterState = {
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2));
 
   const scene = new BABYLON.Scene(engine);
-  scene.clearColor = new BABYLON.Color4(0.02, 0.05, 0.1, 1);
+  scene.clearColor = new BABYLON.Color4(0.0, 0.0, 0.0, 0.0);
 
   const camera = new BABYLON.FreeCamera('waterCam', new BABYLON.Vector3(0, 0, -26), scene);
   camera.setTarget(BABYLON.Vector3.Zero());
@@ -845,7 +845,7 @@ const waterState = {
       vec3 col = mix(deep, mid, clamp(uDepth / 4.0, 0.0, 1.0));
       col = mix(col, ice, clamp((uDepth - 2.0) * 0.25, 0.0, 0.45));
       col += vec3(0.18, 0.42, 0.65) * (shimmer * 0.28 + tr + cursorHalo);
-      gl_FragColor = vec4(col, 0.55);
+      gl_FragColor = vec4(col, 0.36);
     }
   `;
 
@@ -895,27 +895,65 @@ const waterState = {
   waveMat.wireframe = true;
   waveFloor.material = waveMat;
 
-  /* C. Procedural Glass Manta Ray */
-  const mantaShape = [
-    new BABYLON.Vector3(0, 0, 3.6),
-    new BABYLON.Vector3(2.8, 0.1, 0.8),
-    new BABYLON.Vector3(4.6, 0.0, -0.2),
-    new BABYLON.Vector3(1.6, -0.05, -2.1),
-    new BABYLON.Vector3(0.35, 0, -3.8),
-    new BABYLON.Vector3(1.0, 0, -5.8),
-    new BABYLON.Vector3(0, 0, -5.0),
-    new BABYLON.Vector3(-1.0, 0, -5.8),
-    new BABYLON.Vector3(-0.35, 0, -3.8),
-    new BABYLON.Vector3(-1.6, -0.05, -2.1),
-    new BABYLON.Vector3(-4.6, 0.0, -0.2),
-    new BABYLON.Vector3(-2.8, 0.1, 0.8)
-  ];
+  /* C. Sculpted Volumetric Oceanic Manta Ray (Closed Wing Foil + Cephalic Lobes + Whip Tail) */
+  const mantaPaths = [];
+  const zSteps = 30;
+  const ringSteps = 22;
+  for (let zi = 0; zi <= zSteps; zi++) {
+    const v = zi / zSteps; // 0 = cephalic horns (+4.1), 1 = whip tail (-6.2)
+    const z = 4.1 - v * 10.3;
+    let halfWidth = 0.04;
+    let chordSweep = 0;
+    if (v < 0.09) {
+      /* Paired forward-swept cephalic feeding lobes */
+      halfWidth = 0.68 * Math.sin((v / 0.09) * (Math.PI / 2)) + 0.14;
+    } else if (v < 0.42) {
+      const k = (v - 0.09) / 0.33;
+      halfWidth = 0.82 + Math.pow(Math.sin(k * (Math.PI / 2)), 0.82) * 4.45;
+      chordSweep = -k * k * 0.9;
+    } else if (v < 0.72) {
+      const k = (v - 0.42) / 0.30;
+      halfWidth = 5.27 * Math.pow(1 - k, 1.55) + 0.14;
+      chordSweep = -0.9 - k * 0.5;
+    } else {
+      const k = (v - 0.72) / 0.28;
+      halfWidth = 0.14 * (1 - k * 0.85) + 0.015;
+    }
 
-  const manta = BABYLON.MeshBuilder.ExtrudePolygon('glassManta', {
-    shape: mantaShape,
-    depth: 0.22,
+    const row = [];
+    for (let ri = 0; ri <= ringSteps; ri++) {
+      const theta = (ri / ringSteps) * Math.PI * 2;
+      const u = Math.cos(theta); // -1..+1 across span
+      const s = Math.sin(theta); // + top dorsal, - ventral belly
+      const x = u * halfWidth;
+      const bodyMask = Math.sin(Math.min(1, v / 0.74) * Math.PI);
+      const centralSpine = Math.exp(-u * u * 5.5) * 0.34 * bodyMask;
+      const wingFoil = Math.sqrt(Math.max(0.02, 1 - u * u * 0.88)) * 0.07 * bodyMask;
+      /* Cephalic horn indentation between x = ±0.55 at nose */
+      const hornDip = (v < 0.11 && Math.abs(u) < 0.55) ? -(0.11 - v) * 2.2 : 0;
+      const y = (s > 0 ? s * (centralSpine + wingFoil) : s * (centralSpine * 0.65 + wingFoil * 0.7)) + Math.abs(u) * 0.04;
+      const zLocal = z + chordSweep * Math.abs(u) + hornDip;
+      row.push(new BABYLON.Vector3(x, y, zLocal));
+    }
+    mantaPaths.push(row);
+  }
+
+  const manta = BABYLON.MeshBuilder.CreateRibbon('glassManta', {
+    pathArray: mantaPaths,
+    closePath: true,
     sideOrientation: BABYLON.Mesh.DOUBLESIDE
   }, scene);
+
+  const eyeMat = new BABYLON.StandardMaterial('mantaEyeMat', scene);
+  eyeMat.diffuseColor = new BABYLON.Color3(0.01, 0.02, 0.04);
+  eyeMat.specularColor = new BABYLON.Color3(0.55, 0.8, 0.95);
+  eyeMat.specularPower = 80;
+  [-0.78, 0.78].forEach((ex, idx) => {
+    const eye = BABYLON.MeshBuilder.CreateSphere(`mantaEye${idx}`, { diameter: 0.14, segments: 10 }, scene);
+    eye.parent = manta;
+    eye.position.set(ex, 0.09, 3.25);
+    eye.material = eyeMat;
+  });
 
   BABYLON.Effect.ShadersStore['mantaVertexShader'] = `
     precision highp float;
@@ -926,10 +964,17 @@ const waterState = {
     uniform float uTime;
     varying vec3 vNormalW;
     varying vec3 vPosW;
+    varying vec3 vPosL;
+    varying vec3 vNormL;
     void main(void) {
       vec3 p = position;
       float wing = abs(p.x);
-      p.y += sin(uTime * 2.8 - wing * 0.75) * wing * 0.24 + sin(uTime * 3.1 - p.z * 0.65) * 0.16;
+      float wingNorm = clamp(wing / 5.2, 0.0, 1.0);
+      float flap = sin(uTime * 2.35 - pow(wingNorm, 1.3) * 1.45 - p.z * 0.12) * pow(wingNorm, 1.25) * 1.15;
+      float bodyPitch = sin(uTime * 2.35 - p.z * 0.32) * 0.14;
+      p.y += flap + bodyPitch;
+      vPosL = position;
+      vNormL = normal;
       vNormalW = normalize(mat3(world) * normal);
       vPosW = (world * vec4(p, 1.0)).xyz;
       gl_Position = worldViewProjection * vec4(p, 1.0);
@@ -938,15 +983,32 @@ const waterState = {
   BABYLON.Effect.ShadersStore['mantaFragmentShader'] = `
     precision highp float;
     uniform vec3 cameraPos;
+    uniform float uTime;
     varying vec3 vNormalW;
     varying vec3 vPosW;
+    varying vec3 vPosL;
+    varying vec3 vNormL;
     void main(void) {
-      vec3 viewDir = normalize(cameraPos - vPosW);
-      float fresnel = pow(1.0 - max(dot(viewDir, normalize(vNormalW)), 0.0), 2.2);
-      vec3 core = vec3(0.08, 0.45, 0.68);
-      vec3 rim  = vec3(0.45, 0.92, 1.0);
-      vec3 col = mix(core, rim, fresnel);
-      gl_FragColor = vec4(col, 0.28 + fresnel * 0.58);
+      vec3 N = normalize(vNormalW);
+      vec3 V = normalize(cameraPos - vPosW);
+      vec3 L = normalize(vec3(0.22, 1.0, 0.35));
+      float ndotl = max(dot(N, L), 0.0);
+      float fres = pow(1.0 - max(abs(dot(V, N)), 0.0), 2.5);
+      float topSide = smoothstep(-0.18, 0.25, vNormL.y);
+
+      /* Natural pelagic countershading: dark slate-navy dorsal, silver-pale ventral + shoulder chevron mottling */
+      float chevron = smoothstep(0.3, 1.0, sin(abs(vPosL.x) * 1.8 + vPosL.z * 0.9)) * smoothstep(2.8, 0.2, abs(vPosL.z - 1.4)) * smoothstep(2.4, 0.4, abs(vPosL.x));
+      float caustics = pow(max(0.0, sin(vPosL.x * 2.4 + uTime * 1.4) * sin(vPosL.z * 2.1 - uTime * 1.1)), 3.0) * 0.22;
+      vec3 dorsalCol = mix(vec3(0.04, 0.10, 0.18), vec3(0.22, 0.44, 0.56), chevron * 0.42 + caustics);
+      vec3 ventralCol = vec3(0.46, 0.64, 0.74);
+      vec3 baseCol = mix(ventralCol, dorsalCol, topSide);
+
+      vec3 H = normalize(L + V);
+      float spec = pow(max(dot(N, H), 0.0), 36.0) * 0.42;
+      vec3 rimCol = vec3(0.38, 0.82, 0.96) * fres * 0.55;
+      float depthFade = smoothstep(28.0, 5.0, length(cameraPos - vPosW));
+      vec3 finalCol = (baseCol * (0.48 + ndotl * 0.55) + rimCol + vec3(spec)) * (0.45 + depthFade * 0.55);
+      gl_FragColor = vec4(finalCol, 0.88);
     }
   `;
 
@@ -956,33 +1018,158 @@ const waterState = {
     needAlphaBlending: true
   });
   mantaMat.backFaceCulling = false;
-  mantaMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+  mantaMat.alphaMode = BABYLON.Engine.ALPHA_COMBINE;
   manta.material = mantaMat;
-  manta.scaling.setAll(0.75);
+  manta.scaling.setAll(1.0);
 
-  /* D. 40-Fish School via ThinInstance */
+  /* D. 40-Fish School via ThinInstance (Sculpted Fusiform Ribbon + Dorsal & Forked Tail) */
   const FISH_COUNT = 40;
-  const fishBody = BABYLON.MeshBuilder.CreateCylinder('fishBase', {
-    diameterTop: 0.04,
-    diameterBottom: 0.34,
-    height: 1.5,
-    tessellation: 8
-  }, scene);
-  fishBody.rotation.z = Math.PI / 2;
-  fishBody.bakeCurrentTransformIntoVertices();
+  const fishPaths = [];
+  const fSteps = 26;
+  const rSteps = 16;
 
-  const fishMat = new BABYLON.StandardMaterial('fishMat', scene);
-  fishMat.diffuseColor = new BABYLON.Color3(0.18, 0.52, 0.68);
-  fishMat.emissiveColor = new BABYLON.Color3(0.05, 0.16, 0.26);
-  fishMat.alpha = 0.52;
+  for (let i = 0; i <= fSteps; i++) {
+    const u = i / fSteps; // 0 = rounded snout (-0.9), 1 = forked tail tip (+1.1)
+    const baseX = -0.9 + u * 2.0;
+    let ry, rz;
+
+    if (u < 0.30) {
+      const k = Math.sin((u / 0.30) * (Math.PI / 2));
+      ry = 0.02 + Math.pow(k, 0.72) * 0.24;
+      rz = 0.015 + Math.pow(k, 0.72) * 0.105;
+    } else if (u < 0.78) {
+      const k = (u - 0.30) / 0.48;
+      const taper = 0.5 * (1 + Math.cos(k * Math.PI));
+      ry = 0.042 + taper * 0.218;
+      rz = 0.022 + taper * 0.098;
+    } else {
+      const k = (u - 0.78) / 0.22;
+      ry = 0.042 + Math.pow(k, 0.85) * 0.27;
+      rz = 0.022 * (1 - k * 0.55);
+    }
+
+    const ring = [];
+    for (let j = 0; j <= rSteps; j++) {
+      const theta = (j / rSteps) * Math.PI * 2;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+
+      let y = sinT * ry;
+      const z = cosT * rz;
+      let x = baseX;
+
+      /* Subtle dorsal fin crest on upper spine */
+      if (u > 0.32 && u < 0.60 && sinT > 0.72) {
+        const dorsal = Math.sin(((u - 0.32) / 0.28) * Math.PI);
+        y += dorsal * 0.13 * ((sinT - 0.72) / 0.28);
+      }
+
+      /* V-forked crescent tail indentation */
+      if (u > 0.78) {
+        const tailFrac = (u - 0.78) / 0.22;
+        const centerCut = Math.max(0, 1 - Math.abs(sinT) * 1.45);
+        x -= tailFrac * centerCut * 0.22;
+      }
+
+      ring.push(new BABYLON.Vector3(x, y, z));
+    }
+    fishPaths.push(ring);
+  }
+
+  const fishBody = BABYLON.MeshBuilder.CreateRibbon('fishSchool', {
+    pathArray: fishPaths,
+    closePath: true,
+    sideOrientation: BABYLON.Mesh.DOUBLESIDE
+  }, scene);
+
+  BABYLON.Effect.ShadersStore['fishSwimVertexShader'] = `
+    precision highp float;
+    attribute vec3 position;
+    attribute vec3 normal;
+    attribute vec4 world0;
+    attribute vec4 world1;
+    attribute vec4 world2;
+    attribute vec4 world3;
+    uniform mat4 viewProjection;
+    uniform float uTime;
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    varying vec3 vPosL;
+    varying float vAlong;
+    void main() {
+      mat4 instWorld = mat4(world0, world1, world2, world3);
+      float ph = world3.x * 0.55 + world3.z * 0.85 + world3.y * 0.4;
+      float along = clamp((position.x + 0.9) / 2.0, 0.0, 1.0);
+      float waveZ = sin(uTime * 8.5 + ph - along * 5.2) * (0.012 + along * along * 0.16);
+      vec3 bent = vec3(position.x, position.y, position.z + waveZ);
+      vec4 wp = instWorld * vec4(bent, 1.0);
+      vWorldPos = wp.xyz;
+      vPosL = position;
+      vNormal = normalize(mat3(instWorld) * normal);
+      vAlong = along;
+      gl_Position = viewProjection * wp;
+    }
+  `;
+
+  BABYLON.Effect.ShadersStore['fishSwimFragmentShader'] = `
+    precision highp float;
+    uniform vec3 cameraPos;
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    varying vec3 vPosL;
+    varying float vAlong;
+    void main() {
+      vec3 N = normalize(vNormal);
+      if (!gl_FrontFacing) N = -N;
+      vec3 V = normalize(cameraPos - vWorldPos);
+      vec3 L = normalize(vec3(0.25, 1.0, 0.3));
+      float ndotl = max(dot(N, L), 0.0);
+      float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+      vec3 H = normalize(L + V);
+      float spec = pow(max(dot(N, H), 0.0), 32.0);
+
+      /* Metallic mackerel/herring countershading + dark eye */
+      float backMask = smoothstep(-0.08, 0.14, vPosL.y);
+      vec3 bellyCol = vec3(0.42, 0.56, 0.66);
+      vec3 flankCol = vec3(0.14, 0.34, 0.48);
+      vec3 dorsalCol = vec3(0.04, 0.12, 0.22);
+      vec3 baseCol = mix(bellyCol, flankCol, smoothstep(-0.14, 0.04, vPosL.y));
+      baseCol = mix(baseCol, dorsalCol, backMask);
+      baseCol = mix(baseCol, vec3(0.08, 0.18, 0.26), vAlong * 0.45);
+
+      float eyeSpot = smoothstep(0.06, 0.02, length(vec2(vPosL.x + 0.66, vPosL.y - 0.03)));
+      baseCol = mix(baseCol, vec3(0.02, 0.03, 0.05), eyeSpot * 0.85);
+
+      float distFade = smoothstep(26.0, 4.0, length(cameraPos - vWorldPos));
+      vec3 col = baseCol * (0.45 + ndotl * 0.65) + vec3(0.58, 0.88, 0.98) * (fres * 0.35 + spec * 0.55);
+      col = mix(vec3(0.02, 0.06, 0.12), col, 0.35 + distFade * 0.65);
+      gl_FragColor = vec4(col, 0.82 * (0.45 + distFade * 0.55));
+    }
+  `;
+
+  const fishMat = new BABYLON.ShaderMaterial('fishSwimMat', scene, { vertex: 'fishSwim', fragment: 'fishSwim' }, {
+    attributes: ['position', 'normal', 'world0', 'world1', 'world2', 'world3'],
+    uniforms: ['viewProjection', 'uTime', 'cameraPos'],
+    needAlphaBlending: true
+  });
+  fishMat.backFaceCulling = false;
+  fishMat.alphaMode = BABYLON.Engine.ALPHA_COMBINE;
+
   fishBody.material = fishMat;
 
-  const fishData = Array.from({ length: FISH_COUNT }, () => ({
-    pos: new BABYLON.Vector3((Math.random() - 0.5) * 44, (Math.random() - 0.5) * 14, -4 + Math.random() * 14),
-    speed: 1.2 + Math.random() * 1.4,
-    scale: 0.45 + Math.random() * 0.45,
-    phase: Math.random() * Math.PI * 2
-  }));
+  const fishData = Array.from({ length: FISH_COUNT }, (_, i) => {
+    const lane = i % 3;
+    const baseZ = -2 + lane * 4.5 + Math.random() * 2.5;
+    return {
+      pos: new BABYLON.Vector3((Math.random() - 0.5) * 44, (Math.random() - 0.5) * 14, baseZ),
+      vx: -(1.4 + Math.random() * 1.4),
+      vy: (Math.random() - 0.5) * 0.35,
+      vz: (Math.random() - 0.5) * 0.4,
+      speed: 1.4 + Math.random() * 1.35,
+      scale: 0.42 + Math.random() * 0.36,
+      phase: Math.random() * Math.PI * 2
+    };
+  });
 
   const matrixBuf = new Float32Array(FISH_COUNT * 16);
   fishBody.thinInstanceSetBuffer('matrix', matrixBuf, 16, false);
@@ -993,16 +1180,30 @@ const waterState = {
     const tmpRot = new BABYLON.Quaternion();
     for (let i = 0; i < FISH_COUNT; i++) {
       const f = fishData[i];
-      if (!REDUCED_MOTION) {
-        f.pos.x -= f.speed * dt;
-        f.pos.y += Math.sin(t * 1.4 + f.phase) * 0.35 * dt;
-        if (f.pos.x < -25) {
-          f.pos.x = 25 + Math.random() * 6;
-          f.pos.y = (Math.random() - 0.5) * 14;
-        }
+      /* Fluid 3D meandering school currents */
+      const targetVx = -f.speed + Math.sin(t * 0.45 + f.phase) * 0.35;
+      const targetVy = Math.sin(t * 1.15 + f.phase) * 0.48 - f.pos.y * 0.04;
+      const targetVz = Math.cos(t * 0.75 + f.phase * 1.3) * 0.55;
+      f.vx += (targetVx - f.vx) * 0.05;
+      f.vy += (targetVy - f.vy) * 0.05;
+      f.vz += (targetVz - f.vz) * 0.05;
+
+      f.pos.x += f.vx * dt;
+      f.pos.y += f.vy * dt;
+      f.pos.z += f.vz * dt;
+
+      if (f.pos.x < -25) {
+        f.pos.x = 25 + Math.random() * 6;
+        f.pos.y = (Math.random() - 0.5) * 13;
       }
+
       tmpScale.setAll(f.scale);
-      BABYLON.Quaternion.RotationYawPitchRollToRef(Math.sin(t * 4 + f.phase) * 0.08, 0, 0, tmpRot);
+      /* Local nose points -X: yaw around Y steers towards (vx, vz) */
+      const dirYaw = Math.atan2(f.vz, -f.vx);
+      const horiz = Math.hypot(f.vx, f.vz) || 1;
+      const pitchZ = -Math.atan2(f.vy, horiz) * 0.75;
+      const rollX = Math.sin(t * 1.4 + f.phase) * 0.08;
+      BABYLON.Quaternion.RotationYawPitchRollToRef(dirYaw, rollX, pitchZ, tmpRot);
       BABYLON.Matrix.ComposeToRef(tmpScale, tmpRot, f.pos, tmpMat);
       tmpMat.copyToArray(matrixBuf, i * 16);
     }
@@ -1028,18 +1229,19 @@ const waterState = {
     lastY = sy;
     curScrollVel += (targetVel - curScrollVel) * 0.06;
 
-    if (!REDUCED_MOTION) {
-      manta.position.x = Math.sin(time * 0.24) * 9.5;
-      manta.position.y = Math.sin(time * 0.48) * 3.8;
-      manta.position.z = 2 + Math.cos(time * 0.24) * 4.2;
-      const dx = Math.cos(time * 0.24) * 9.5 * 0.24;
-      const dy = Math.cos(time * 0.48) * 3.8 * 0.48;
-      const dz = -Math.sin(time * 0.24) * 4.2 * 0.24;
-      manta.lookAt(manta.position.add(new BABYLON.Vector3(dx, dy, dz)));
-      manta.rotation.z += dx * -0.06;
-    }
+    manta.position.x = Math.sin(time * 0.22) * 8.8;
+    manta.position.y = 0.85 + Math.sin(time * 0.44) * 2.8;
+    manta.position.z = 2.5 + Math.cos(time * 0.22) * 3.8;
+    const dx = Math.cos(time * 0.22) * 8.8 * 0.22;
+    const dy = Math.cos(time * 0.44) * 2.8 * 0.44;
+    const dz = -Math.sin(time * 0.22) * 3.8 * 0.22;
+    manta.lookAt(manta.position.add(new BABYLON.Vector3(dx, dy, dz)));
+    manta.rotation.z += dx * -0.075;
+    manta.rotation.x += 0.14;
 
     updateFishSchool(time, dt);
+    fishMat.setFloat('uTime', time);
+    fishMat.setVector3('cameraPos', camera.position);
 
     bgMat.setFloat('uTime', time);
     bgMat.setVector2('uResolution', new BABYLON.Vector2(window.innerWidth, window.innerHeight));
@@ -1075,11 +1277,11 @@ const waterState = {
 })();
 
 /* ════════════════════════════════════
-   2. BIOLUMINESCENT CURSOR ALGAE (#ecosystem-canvas)
+   2. MARINE ECOSYSTEM: ALGAE, SMALL FLOCKING RAYS & JELLYFISH (#ecosystem-canvas)
    ════════════════════════════════════ */
-(function BioluminescentAlgae() {
+(function BioluminescentEcosystem() {
   const canvas = document.getElementById('ecosystem-canvas');
-  if (!canvas || REDUCED_MOTION) return;
+  if (!canvas) return;
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, mx = -500, my = -500;
 
@@ -1104,45 +1306,217 @@ const waterState = {
   const algae = Array.from({ length: 70 }, () => ({
     x: Math.random() * window.innerWidth,
     y: Math.random() * window.innerHeight,
-    vx: 0,
-    vy: 0,
-    glow: 0,
-    r: 1 + Math.random() * 1.4
+    vx: 0, vy: 0, glow: 0, r: 1 + Math.random() * 1.4
+  }));
+
+  /* Small Pelagic Baitfish Shoal (streamlined silvery minnows — zero cartoon outline) */
+  const smallFlock = Array.from({ length: 24 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() > 0.5 ? 1 : -1) * (1.0 + Math.random() * 0.9),
+    vy: (Math.random() - 0.5) * 0.45,
+    scale: 0.48 + Math.random() * 0.48,
+    tailPhase: Math.random() * 6.28
+  }));
+
+  /* Pelagic Bioluminescent Jellyfish (mesoglea bell, 4 gonads, ruffled oral arms, trailing filaments) */
+  const jellies = Array.from({ length: 6 }, (_, i) => ({
+    x: (0.12 + i * 0.15) * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    scale: 0.42 + Math.random() * 0.48,
+    phase: Math.random() * 6.28,
+    speed: 1.05 + Math.random() * 0.55,
+    hue: i % 2 === 0 ? [155, 225, 255] : [175, 200, 255]
   }));
 
   let tabHidden = false;
   document.addEventListener('visibilitychange', () => { tabHidden = document.hidden; });
+  let last = performance.now();
 
-  function tick() {
-    if (!tabHidden) {
-      ctx.clearRect(0, 0, W, H);
-      for (const p of algae) {
-        const dx = p.x - mx;
-        const dy = p.y - my;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < 14000) {
-          const force = (14000 - d2) / 14000;
-          p.vx += dx * force * 0.0012;
-          p.vy += dy * force * 0.0012;
-          p.glow = Math.min(1, p.glow + force * 0.35);
-        }
-        p.x = (p.x + p.vx + W) % W;
-        p.y = (p.y + p.vy + H) % H;
-        p.vx *= 0.92;
-        p.vy *= 0.92;
-        p.glow *= 0.95;
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (tabHidden) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const t = now * 0.001;
 
-        if (p.glow > 0.02) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r + p.glow * 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(110, 235, 220, ${p.glow * 0.36})`;
-          ctx.fill();
-        }
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'screen';
+
+    /* A. Bioluminescent Cursor Plankton */
+    for (const p of algae) {
+      const dx = p.x - mx, dy = p.y - my;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < 14000) {
+        const force = (14000 - d2) / 14000;
+        p.vx += dx * force * 0.0012;
+        p.vy += dy * force * 0.0012;
+        p.glow = Math.min(1, p.glow + force * 0.35);
+      }
+      p.x = (p.x + p.vx + W) % W;
+      p.y = (p.y + p.vy + H) % H;
+      p.vx *= 0.92; p.vy *= 0.92; p.glow *= 0.95;
+      if (p.glow > 0.02) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + p.glow * 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(110, 235, 220, ${p.glow * 0.36})`;
+        ctx.fill();
       }
     }
-    requestAnimationFrame(tick);
+
+    /* B. Small Pelagic Silvery Baitfish Shoal */
+    for (let i = 0; i < smallFlock.length; i++) {
+      const f = smallFlock[i];
+      let cx = 0, cy = 0, avx = 0, avy = 0, sx = 0, sy = 0, cnt = 0;
+      for (let j = 0; j < smallFlock.length; j++) {
+        if (i === j) continue;
+        const o = smallFlock[j];
+        const dx = f.x - o.x, dy = f.y - o.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 12000) {
+          cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; cnt++;
+          if (d2 < 1800) { sx += dx; sy += dy; }
+        }
+      }
+      if (cnt > 0) {
+        f.vx += ((cx / cnt - f.x) * 0.0014 + (avx / cnt) * 0.035 + sx * 0.006);
+        f.vy += ((cy / cnt - f.y) * 0.0014 + (avy / cnt) * 0.035 + sy * 0.006);
+      }
+      const mdx = f.x - mx, mdy = f.y - my;
+      const md2 = mdx * mdx + mdy * mdy;
+      if (md2 < 36000) { f.vx += mdx * 0.0035; f.vy += mdy * 0.0035; }
+
+      const spd = Math.hypot(f.vx, f.vy) || 1;
+      const maxS = md2 < 36000 ? 3.8 : 1.9;
+      if (spd > maxS) { f.vx = (f.vx / spd) * maxS; f.vy = (f.vy / spd) * maxS; }
+      if (spd < 0.55) { f.vx *= 1.08; f.vy *= 1.08; }
+
+      f.x += f.vx * 54 * dt;
+      f.y += f.vy * 54 * dt;
+      if (f.x > W + 30) f.x = -30; if (f.x < -30) f.x = W + 30;
+      if (f.y > H + 30) f.y = -30; if (f.y < -30) f.y = H + 30;
+
+      const angle = Math.atan2(f.vy, f.vx);
+      f.tailPhase += (7.5 + spd * 3.0) * dt;
+      const wag = Math.sin(f.tailPhase) * 2.6;
+      const glint = 0.25 + Math.pow(Math.max(0, Math.sin(f.tailPhase * 0.35)), 4) * 0.45;
+
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(angle);
+      ctx.scale(f.scale, f.scale);
+
+      /* Streamlined fusiform body with flexed forked tail */
+      const fg = ctx.createLinearGradient(-12, 0, 10, 0);
+      fg.addColorStop(0, `rgba(120, 195, 235, ${glint * 0.65})`);
+      fg.addColorStop(0.55, `rgba(175, 225, 250, ${glint})`);
+      fg.addColorStop(1, `rgba(60, 130, 175, ${glint * 0.85})`);
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.quadraticCurveTo(3, -3.2, -7, wag * 0.5 - 0.9);
+      ctx.lineTo(-12.5, wag - 2.6);
+      ctx.lineTo(-10, wag * 0.85);
+      ctx.lineTo(-12.5, wag + 2.6);
+      ctx.lineTo(-7, wag * 0.5 + 0.9);
+      ctx.quadraticCurveTo(3, 3.2, 10, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* C. Translucent Pelagic Bioluminescent Jellyfish */
+    const jellyAlpha = waterState.currentDepth >= 2 ? 0.68 : 0.34;
+    for (const j of jellies) {
+      j.phase += j.speed * dt;
+      const pulse = Math.sin(j.phase);
+      const thrust = Math.max(0, pulse);
+      j.y += (thrust > 0.1 ? -thrust * 38 : 11) * dt;
+      j.x += Math.cos(t * 0.55 + j.phase) * 10 * dt;
+      if (j.y < -120) j.y = H + 110;
+
+      ctx.save();
+      ctx.translate(j.x, j.y);
+      ctx.scale(j.scale, j.scale);
+      ctx.globalAlpha = jellyAlpha;
+
+      const bellW = 24 - pulse * 5.2;
+      const bellH = 21 + pulse * 4.5;
+      const [cr, cg, cb] = j.hue;
+
+      /* Soft scalloped gelatinous umbrella mesoglea */
+      ctx.beginPath();
+      ctx.moveTo(-bellW, 2);
+      ctx.bezierCurveTo(-bellW * 0.95, -bellH * 1.15, bellW * 0.95, -bellH * 1.15, bellW, 2);
+      /* Scalloped subumbrella margin lobes */
+      for (let l = 5; l >= -5; l--) {
+        const lx = (l / 5) * bellW;
+        const lDip = (l % 2 === 0) ? 4.2 : 1.0;
+        ctx.lineTo(lx, lDip);
+      }
+      ctx.closePath();
+      const jGrad = ctx.createRadialGradient(0, -bellH * 0.45, 2, 0, -bellH * 0.25, bellW * 1.15);
+      jGrad.addColorStop(0, `rgba(${cr + 40}, ${cg + 20}, 255, 0.46)`);
+      jGrad.addColorStop(0.65, `rgba(${cr}, ${cg}, ${cb}, 0.20)`);
+      jGrad.addColorStop(0.92, `rgba(${cr + 30}, ${cg + 20}, 255, 0.36)`);
+      jGrad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0.05)`);
+      ctx.fillStyle = jGrad;
+      ctx.fill();
+
+      /* 4 Internal Glowing Horseshoe Gonads & Gastric Crown */
+      for (let g = 0; g < 4; g++) {
+        const gx = (-1.5 + g) * (bellW * 0.28);
+        const gy = -bellH * 0.42 + Math.abs(g - 1.5) * 1.6;
+        const gg = ctx.createRadialGradient(gx, gy, 0.5, gx, gy, 5.2);
+        gg.addColorStop(0, 'rgba(215, 240, 255, 0.52)');
+        gg.addColorStop(1, 'rgba(130, 195, 255, 0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      /* 4 Ruffled Lacy Oral Arms (translucent tapered undulating ribbons) */
+      for (let a = 0; a < 4; a++) {
+        const ax0 = -6 + a * 4;
+        ctx.strokeStyle = `rgba(${cr + 20}, ${cg + 15}, 255, 0.24)`;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax0, 3);
+        const segs = 12;
+        for (let s = 1; s <= segs; s++) {
+          const sf = s / segs;
+          const lag = sf * 2.4;
+          const ax = ax0 * (1 - sf * 0.35) + Math.sin(t * 2.6 + a * 1.3 - lag) * (5 + sf * 7);
+          const ay = 3 + sf * 52;
+          ctx.lineTo(ax, ay);
+        }
+        ctx.stroke();
+      }
+
+      /* 12 Fine Hair-Thin Marginal Tentacles with phase-delayed fluid lag */
+      ctx.lineWidth = 0.58;
+      for (let ti = 0; ti < 12; ti++) {
+        const tx0 = -bellW * 0.88 + (ti / 11) * bellW * 1.76;
+        const tLen = 46 + (ti % 3) * 14 + Math.sin(j.phase + ti) * 6;
+        ctx.strokeStyle = `rgba(${cr + 25}, ${cg + 20}, 255, ${0.14 + (ti % 2) * 0.08})`;
+        ctx.beginPath();
+        ctx.moveTo(tx0, 3);
+        const segs = 14;
+        for (let s = 1; s <= segs; s++) {
+          const sf = s / segs;
+          const lag = sf * 3.1;
+          const drift = Math.sin(t * 2.1 + ti * 0.9 - lag) * (4 + sf * 11);
+          ctx.lineTo(tx0 + drift, 3 + sf * tLen);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'source-over';
   }
-  tick();
+  requestAnimationFrame(tick);
 })();
 
 /* ════════════════════════════════════
@@ -1188,7 +1562,7 @@ const waterState = {
   /* HiDPI Section Overlay Canvases (paused when offscreen) */
   function bindCanvas(id, drawFn) {
     const c = document.getElementById(id);
-    if (!c || REDUCED_MOTION) return;
+    if (!c) return;
     const ctx = c.getContext('2d');
     let W = 0, H = 0, t = 0;
 
@@ -1322,7 +1696,6 @@ const waterState = {
     const c = document.getElementById(canvasId);
     if (!c || !targetEl) return;
     targetEl.classList.add('revealed');
-    if (REDUCED_MOTION) return;
     const ctx = c.getContext('2d');
     const W = targetEl.offsetWidth || 200;
     const H = targetEl.offsetHeight || 60;
