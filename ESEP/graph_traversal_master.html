@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Traversal &amp; Algorithms · ESEP-V DSA Master</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f5f7; --card:#ffffff; --ink:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea;
+    --blue:#0071e3; --soft:#eef5fe; --ok:#e9f9ee; --ok-ink:#146c2e;
+    --bad:#fdecec; --bad-ink:#b42318; --warn:#fff8e6; --warn-ink:#7a4f01;
+    --stage:#e8edf4; --code-bg:#161b22; --code-ink:#e6edf3; --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
+    line-height:1.58;-webkit-font-smoothing:antialiased}
+  nav{position:sticky;top:0;z-index:30;backdrop-filter:saturate(180%) blur(20px);
+    background:rgba(245,245,247,.84);border-bottom:1px solid var(--line)}
+  nav .in{max-width:1040px;margin:0 auto;padding:10px 20px;display:flex;gap:14px;align-items:center;overflow-x:auto;white-space:nowrap}
+  nav b{font-weight:700;font-size:14px;margin-right:4px}
+  nav a{color:var(--muted);text-decoration:none;font-size:13px}
+  nav a:hover{color:var(--ink)}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .lang-pill{display:inline-flex;background:#e9e9ee;padding:2px;border-radius:999px;gap:2px}
+  .lang-pill button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--muted);
+    padding:4px 10px;border-radius:999px;cursor:pointer;transition:.15s}
+  .lang-pill button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .score-pill{font-size:12px;font-weight:600;background:var(--soft);color:var(--blue);padding:5px 11px;border-radius:999px}
+  header{max-width:1040px;margin:0 auto;padding:64px 24px 28px;text-align:center}
+  header small{color:var(--blue);font-weight:600;letter-spacing:.05em;font-size:12.5px}
+  header h1{font-size:clamp(32px,5.2vw,54px);letter-spacing:-.03em;line-height:1.06;margin:10px 0 14px;font-weight:700}
+  header p{color:var(--muted);font-size:17.5px;max-width:680px;margin:0 auto}
+  main{max-width:1040px;margin:0 auto;padding:0 24px 120px}
+  section{background:var(--card);border-radius:var(--radius);padding:40px;margin-top:26px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.04)}
+  .num{color:var(--blue);font-weight:600;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+  h2{font-size:29px;letter-spacing:-.02em;margin:6px 0 14px;font-weight:650}
+  h3{font-size:17.5px;margin:26px 0 10px;font-weight:600;color:var(--ink)}
+  p,li{font-size:16px;color:#3a3a3c}
+  ul,ol{padding-left:20px}
+  li{margin:5px 0}
+  code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;background:#f0f1f4;padding:2px 6px;border-radius:5px;color:#1d1d1f}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px}
+  th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em;background:#fafafc}
+  .tip{background:var(--soft);border-radius:14px;padding:14px 18px;font-size:15px;color:#1c3d63;margin:16px 0}
+  .warn{background:var(--warn);border-radius:14px;padding:14px 18px;font-size:15px;color:var(--warn-ink);margin:16px 0}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .lab-btn{border:1px solid var(--blue);background:var(--soft);color:var(--blue);font:inherit;font-size:13px;font-weight:600;
+    padding:7px 14px;border-radius:999px;cursor:pointer;transition:.16s}
+  .lab-btn:hover{background:var(--blue);color:#fff}
+
+  /* === 3D Lab Card (Copied Engine, Apple Calm Skin) === */
+  #lab{padding:24px}
+  .lab-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .lab-nav button{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fafafc;color:var(--ink);
+    padding:6px 12px;border-radius:999px;cursor:pointer;transition:.15s}
+  .lab-nav button:hover{border-color:#b8b8c0}
+  .lab-nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .lab-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:stretch}
+  .stage-wrap{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:var(--stage)}
+  #stage{height:390px;position:relative;cursor:grab;overflow:hidden}
+  #stage canvas{display:block;width:100%;height:100%}
+  #nogl{display:none;position:absolute;inset:0;padding:24px;color:var(--muted)}
+  #legend{position:absolute;left:12px;top:10px;display:flex;gap:10px;flex-wrap:wrap;font:11.5px ui-monospace,Menlo,monospace;color:#2c3340;
+    background:rgba(255,255,255,.78);padding:5px 10px;border-radius:10px;pointer-events:none}
+  #legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+  #hint{position:absolute;right:12px;bottom:8px;font-size:11.5px;color:#4a5362;background:rgba(255,255,255,.78);padding:3px 9px;border-radius:999px;pointer-events:none}
+  #ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);background:#fafafc;font-size:12.5px}
+  #ctl button,#ctl select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+  #ctl button.p{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  #ctl label{color:var(--muted);display:flex;gap:5px;align-items:center}
+  #stepno{margin-left:auto;color:var(--muted);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .lab-live{border:1px solid var(--line);border-radius:16px;background:#fafafc;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:452px;overflow:auto}
+  .lab-live h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #op{border-left:3px solid var(--blue);padding:8px 10px;background:var(--soft);border-radius:0 8px 8px 0;font-size:13.5px;color:var(--ink);min-height:44px}
+  #why{margin:0;font-size:12.5px;color:var(--muted)}
+  #tbl table{margin:0;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+  #tbl th,#tbl td{padding:4px 6px;text-align:center}
+  #tbl tr.cur td,#tbl td.hl{background:var(--soft);font-weight:600}
+  #tbl td.kc{background:#eceef2}
+  #tbl p{font-size:12.5px;margin:6px 0 0}
+
+  /* === 4-Language Code Tabs === */
+  .code-box{margin:18px 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--code-bg)}
+  .code-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;background:#1f2630;border-bottom:1px solid #2d3643;flex-wrap:wrap}
+  .code-bar button{font:inherit;font-size:12.5px;font-weight:600;border:1px solid transparent;background:transparent;color:#9aa7b8;
+    padding:5px 11px;border-radius:8px;cursor:pointer}
+  .code-bar button.on{background:#0071e3;color:#fff}
+  .code-bar .cp-btn{margin-left:auto;border:1px solid #3c4756;color:#d0d7de;background:#262f3b}
+  .code-bar .cp-btn:hover{border-color:#6e7d91;color:#fff}
+  .code-pane{display:none;margin:0;padding:16px 18px;overflow-x:auto;font:13px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--code-ink);white-space:pre}
+  .code-pane.on{display:block}
+  pre.pseudo{background:#fafafc;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;font:13.5px/1.55 ui-monospace,Menlo,monospace;color:var(--ink)}
+
+  /* === Interactive MCQ Drill === */
+  .mcq-wrap{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+  .mcq-grid{display:grid;gap:14px;margin-top:12px}
+  .mcq{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fafafc}
+  .mcq-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .mcq .q{font-weight:600;color:var(--ink);margin:0 0 12px;font-size:15.5px}
+  .mcq-opts{display:grid;gap:8px}
+  .mcq-opts button{text-align:left;font:inherit;font-size:14.5px;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:10px;padding:10px 14px;cursor:pointer;transition:.15s}
+  .mcq-opts button:hover:not(:disabled){border-color:var(--blue);background:var(--soft)}
+  .mcq-opts button.right{background:var(--ok);border-color:#34c759;color:var(--ok-ink);font-weight:600}
+  .mcq-opts button.wrong{background:var(--bad);border-color:#ff3b30;color:var(--bad-ink)}
+  .mcq-exp{display:none;margin-top:12px;padding:12px 14px;border-radius:10px;font-size:14px;background:var(--soft);color:#1c3d63}
+  .mcq-exp.show{display:block}
+
+  .refs{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .refs div{margin:3px 0}
+  .refs a{color:var(--blue);text-decoration:none}
+  .refs a:hover{text-decoration:underline}
+  .mini-sim{margin:16px 0;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:#fafafc}
+  .mini-sim .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .mini-sim button{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);padding:5px 12px;border-radius:999px;cursor:pointer}
+  .mini-sim button.p{background:var(--blue);border-color:var(--blue);color:#fff}
+  .mini-sim .slots{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:44px;padding:8px 12px;background:#fff;border:1px dashed #c7c7cc;border-radius:12px}
+  .mini-sim .slot{padding:6px 14px;border-radius:10px;background:var(--soft);color:var(--blue);font:600 14px ui-monospace,Menlo,monospace;border:1px solid #c9dffb}
+  .mini-sim .slot.hi{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .mini-sim .tag-end{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .mini-sim .log{margin:10px 0 0;font-size:13.5px;color:#3a3a3c}
+  .img-card{margin:14px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;max-width:560px}
+  .img-card img{width:100%;max-height:240px;object-fit:cover;display:block;border-bottom:1px solid var(--line);background:#fafafc}
+  .img-card .cap{padding:9px 13px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .img-card .cap a{color:var(--blue);text-decoration:none;font-weight:600;white-space:nowrap}
+  .img-card .cap a:hover{text-decoration:underline}
+  .command-breakdown{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  .command-breakdown th,.command-breakdown td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .command-breakdown th{background:#fafafc;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 24px 60px}
+  @media(max-width:860px){.lab-grid{grid-template-columns:1fr}#stage{height:320px}section{padding:26px}}
+</style>
+</head>
+<body>
+
+<nav><div class="in">
+  <b>DSA · Graphs</b>
+  <a href="#lab">3D Lab</a>
+  <a href="#s1">1 · Foundations</a>
+  <a href="#s2">2 · BFS</a>
+  <a href="#s3">3 · DFS &amp; Compare</a>
+  <a href="#s4">4 · Multi-Source BFS</a>
+  <a href="#s5">5 · Topological Sort</a>
+  <a href="#s6">6 · Dijkstra</a>
+  <a href="#s7">7 · Bellman–Ford</a>
+  <a href="#s8">8 · Floyd–Warshall</a>
+  <a href="#s9">9 · DSU &amp; Kruskal</a>
+  <a href="#s10">10 · Prim &amp; Compare</a>
+  <a href="#s11">11 · Master Summary</a>
+  <div class="nav-right">
+    <div class="lang-pill" id="globalLang" title="Switch all code tabs">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++</button>
+      <button data-lang="py">Python</button>
+      <button data-lang="java">Java</button>
+    </div>
+    <span class="score-pill" id="scorePill">MCQs: 0 / 0</span>
+  </div>
+</div></nav>
+
+<header>
+  <small>UEM KOLKATA · ESEP501 MODULE 1 · DSA · COMPLETE (ALL 4 BATCHES · 61 MCQS)</small>
+  <h1>Graph Traversal &amp;<br>Algorithms Master</h1>
+  <p>Interactive 3D step-by-step Graph Lab paired with lucid intuition, readable 4-language exam code (C, C++, Python, Java), and line-level MCQ drills.</p>
+</header>
+
+<main>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+  <a href="../notes.html" style="text-decoration:none;color:#0071e3;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:#eef4fc;border:1px solid #d2d2d7;">🪐 Jarvis Hub</a>
+  <a href="graph_traversal_master.html" style="text-decoration:none;color:#5e5ce6;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(94,92,230,0.1);border:1px solid rgba(94,92,230,0.25);">🕸️ DSA Graphs Master</a>
+  <a href="gre_essay_blueprint.html" style="text-decoration:none;color:#32ade6;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(50,173,230,0.12);border:1px solid rgba(50,173,230,0.3);">✍️ ESEP-V Verbal &amp; Pro</a>
+  <a href="graph_traversal.html" style="text-decoration:none;color:#6e6e73;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(110,110,115,0.1);border:1px solid rgba(110,110,115,0.25);">🧪 Graph Lab Legacy</a>
+</div>
+
+<!-- ============ SYNCED 3D ANIMATION LAB ============ -->
+<section id="lab">
+  <div class="num">Interactive 3D Simulator · Copied Animation Engine</div>
+  <h2 style="margin-bottom:12px">3D Graph Lab (All 9 Algorithms)</h2>
+  <div class="lab-nav" id="labNav"></div>
+  <div class="lab-grid">
+    <div class="stage-wrap">
+      <div id="stage">
+        <div id="legend"></div>
+        <div id="nogl"></div>
+        <div id="hint">Drag to rotate · scroll to zoom · click a vertex to set source</div>
+      </div>
+      <div id="ctl">
+        <button id="bReset">Reset</button>
+        <button id="bBack">Back</button>
+        <button id="bPlay" class="p">Play</button>
+        <button id="bStep">Step</button>
+        <label>Speed <input id="spd" type="range" min="1" max="10" value="5"></label>
+        <label id="vlab" style="display:none">Variant <select id="vSel"></select></label>
+        <label>Graph <select id="gSel"></select></label>
+        <label id="llab" style="display:none"><input id="lay" type="checkbox"> Layer by dist</label>
+        <span id="stepno"></span>
+      </div>
+    </div>
+    <div class="lab-live">
+      <h4>What is happening now</h4>
+      <div id="op"></div>
+      <p id="why"></p>
+      <h4>Live State</h4>
+      <div id="tbl"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 1: GRAPH FOUNDATIONS ============ -->
+<section id="s1">
+  <div class="num">01 · Foundations (Ground-Up Intuition)</div>
+  <h2>What Is a Graph, Edge Classes &amp; Why O(V + E) Works</h2>
+  <p>Think of a <b>map</b>. <b>Vertices (V)</b> are locations; <b>Edges (E)</b> are the roads connecting them. Formally, a graph is written as <code>G = (V, E)</code>. When analyzing complexity, immediately think of <code>V</code> and <code>E</code> as <b>counts</b> — how many vertices exist, and how many edges exist — not the vertices/edges themselves.</p>
+
+  <div class="tip"><b>Running Example Graph (Used Throughout Section 1):</b><br>
+  · <b><code>V = 5</code> vertices:</b> <code>A, B, C, D, E</code><br>
+  · <b><code>E = 5</code> undirected edges:</b> <code>A–B, A–C, B–D, C–D, D–E</code><br>
+  · Neighbours of <code>A = {B, C}</code> → <code>deg(A) = 2</code> · Neighbours of <code>D = {B, C, E}</code> → <code>deg(D) = 3</code>.<br>
+  <i>Why degree matters:</i> <code>deg(u)</code> tells you how many neighbours you must inspect when processing vertex <code>u</code> — that is directly where <code>O(deg(u))</code> comes from.</div>
+
+  <h3>Core Terminology &amp; Graph Types</h3>
+  <table>
+    <tr><th>Term / Type</th><th>Physical Meaning</th><th>Traversal Impact</th></tr>
+    <tr><td><b>Vertex / Node</b></td><td>One point on the map (e.g., <code>A</code>)</td><td>Processed once per traversal → <code>O(V)</code> vertex work</td></tr>
+    <tr><td><b>Edge &amp; Neighbour</b></td><td>Connection between two vertices; directly linked endpoints</td><td>Undirected edge stored twice (once per endpoint → <code>2E</code> entries)</td></tr>
+    <tr><td><b>Degree, <code>deg(u)</code></b></td><td>Number of neighbours of <code>u</code> (undirected)</td><td>Dictates adjacency-list lookup cost: <code>O(deg(u))</code></td></tr>
+    <tr><td><b>Path &amp; Cycle</b></td><td>Sequence of connected vertices; path returning to start</td><td>Cycles require a <code>visited[]</code> marker to prevent infinite loops</td></tr>
+    <tr><td><b>Directed vs. Undirected</b></td><td>One-way <code>u → v</code> vs. two-way <code>u — v</code></td><td>Directed cycle check needs 3-colour recursion stack; undirected skips parent</td></tr>
+    <tr><td><b>Weighted vs. Unweighted</b></td><td>Edges carry numeric costs vs. equal cost (1)</td><td>Unweighted shortest path = BFS; weighted = Dijkstra / Bellman–Ford</td></tr>
+    <tr><td><b>Connected vs. Disconnected</b></td><td>All vertices mutually reachable vs. separate islands</td><td>Wrap BFS/DFS in an outer loop <code>0..V-1</code> to cover every component</td></tr>
+    <tr><td><b>DAG (Directed Acyclic)</b></td><td>Directed graph with zero cycles</td><td>Topological Sort exists <b>only</b> for DAGs</td></tr>
+  </table>
+
+  <h3>3-Colour DFS &amp; Directed Edge Classification</h3>
+  <p>During <b>directed DFS</b>, every vertex passes through three states: <b>White</b> (unvisited), <b>Grey</b> (currently on the active recursion stack — entered, not yet finished), and <b>Black</b> (finished — all outgoing neighbours explored and call returned). That state classifies every directed edge into four exact types:</p>
+  <table>
+    <tr><th>Edge Type</th><th>Target Colour &amp; Scenario</th><th>Concrete Example</th></tr>
+    <tr><td><b>Tree Edge</b></td><td>Points to a <b>White</b> (unvisited) vertex and discovers it</td><td>At <code>A</code>, see <code>A → B</code> (<code>B</code> is White) → enters <code>B</code>, joins DFS tree</td></tr>
+    <tr><td><b>Back Edge</b></td><td>Points to a <b>Grey</b> ancestor still on the active recursion stack</td><td>Path <code>A → B → C → D</code> (all Grey), then <code>D → A</code> → closes loop <b>(proves a cycle!)</b></td></tr>
+    <tr><td><b>Forward Edge</b></td><td>Points to a <b>Black</b> (finished) descendant via a non-tree shortcut</td><td>Already finished <code>A → B → D</code>, then <code>A</code> later sees direct edge <code>A → D</code></td></tr>
+    <tr><td><b>Cross Edge</b></td><td>Points to a <b>Black</b> vertex in a separate, unrelated branch</td><td>Finished <code>A → B</code>; later exploring <code>A → C</code> sees <code>C → B</code></td></tr>
+  </table>
+  <div class="warn"><b>Directed vs. Undirected Rule:</b> All four classes apply to <b>directed DFS</b>. In <b>undirected DFS</b>, edges are only Tree or Back edges — and the edge returning to the immediate parent is <i>not</i> a cycle.</div>
+
+  <h3>Deriving <code>O(V + E)</code> vs. <code>O(V²)</code> From First Principles</h3>
+  <p>Forget memorizing formulas — count the actual work on our <code>V = 5, E = 5</code> graph: <b>Total Work = Vertex Work + Edge Work</b>.</p>
+
+  <p><b>1. Adjacency List (<code>O(V + E)</code> time &amp; space):</b> Store only existing neighbours:</p>
+  <table>
+    <tr><th>Vertex</th><th>Stored Neighbours</th><th>Entries Scanned</th></tr>
+    <tr><td><code>A</code></td><td><code>B, C</code></td><td>2</td></tr>
+    <tr><td><code>B</code></td><td><code>A, D</code></td><td>2</td></tr>
+    <tr><td><code>C</code></td><td><code>A, D</code></td><td>2</td></tr>
+    <tr><td><code>D</code></td><td><code>B, C, E</code></td><td>3</td></tr>
+    <tr><td><code>E</code></td><td><code>D</code></td><td>1</td></tr>
+  </table>
+  <ul>
+    <li><b>Vertex work:</b> Each of the <code>V = 5</code> vertices is enqueued/processed at most once → <code>O(V)</code>.</li>
+    <li><b>Edge work:</b> Total neighbour entries scanned = <code>2 + 2 + 2 + 3 + 1 = 10 = 2E</code> (each undirected edge appears twice, once in each endpoint's list) → <code>O(E)</code>.</li>
+    <li><b>Total:</b> <code>O(V) + O(E) = O(V + E)</code>. Checking <i>"does A–D exist?"</i> scans only <code>A</code>'s list (<code>B, C</code> → 2 checks), hence <b><code>O(deg(u))</code></b> edge lookup.</li>
+  </ul>
+
+  <p><b>2. Adjacency Matrix (<code>O(V²)</code> time &amp; space, <code>O(1)</code> lookup):</b> Store a <code>5 × 5 = 25</code>-cell table (<code>1</code> = edge, <code>0</code> = no edge):</p>
+  <table>
+    <tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+    <tr><th>A</th><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+    <tr><th>B</th><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+    <tr><th>C</th><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+    <tr><th>D</th><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+    <tr><th>E</th><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+  </table>
+  <ul>
+    <li>To find <code>A</code>'s neighbours, BFS must scan all <code>5</code> columns of row <code>A</code> (including the zeros!). Across all <code>V</code> rows that is <code>V × V = V²</code> cells → <b><code>O(V²)</code></b>.</li>
+    <li>Checking <i>"does A–D exist?"</i> directly reads <code>matrix[A][D]</code> in one indexed array access regardless of graph size → <b><code>O(1)</code></b>.</li>
+  </ul>
+
+  <p><b>3. Edge List (<code>O(E)</code> space &amp; lookup):</b> A flat table of the 5 rows <code>(A,B), (A,C), (B,D), (C,D), (D,E)</code>. Checking <i>"does A–D exist?"</i> may scan all <code>E</code> rows (<code>O(E)</code>), which is slow for BFS/DFS but ideal for edge-driven algorithms like <b>Kruskal's</b> and <b>Bellman–Ford</b>.</p>
+
+  <h3>All 3 Representations Side by Side</h3>
+  <table>
+    <tr><th>Feature</th><th>Adjacency Matrix</th><th>Adjacency List</th><th>Edge List</th></tr>
+    <tr><td><b>Stores</b></td><td><code>V × V</code> cells</td><td>Neighbours of each vertex (<code>V + 2E</code> undirected)</td><td>Flat <code>(u, v, w)</code> edge records</td></tr>
+    <tr><td><b>Space</b></td><td><code>O(V²)</code></td><td><code>O(V + E)</code></td><td><code>O(E)</code></td></tr>
+    <tr><td><b>Edge Lookup</b></td><td><code>O(1)</code></td><td><code>O(deg(u))</code></td><td><code>O(E)</code></td></tr>
+    <tr><td><b>BFS / DFS Time</b></td><td><code>O(V²)</code></td><td><code>O(V + E)</code></td><td>Inefficient for neighbour iteration</td></tr>
+    <tr><td><b>Best Suited For</b></td><td><b>Dense</b> graphs (lots of edges), Floyd–Warshall</td><td><b>Sparse</b> graphs (few edges), BFS, DFS, Dijkstra</td><td>Edge-processing: Kruskal's, Bellman–Ford</td></tr>
+  </table>
+
+  <div class="tip"><b>Why Every Graph Traversal Needs Two Safeguards:</b> (1) A <code>visited[]</code> marker so cycles never cause infinite loops, and (2) an outer loop over every vertex <code>0..V-1</code> so disconnected components are never missed.</div>
+
+  <!-- FOUNDATION CHECKPOINT (5 INTERACTIVE MCQS) -->
+  <div class="mcq-wrap">
+    <h3>Foundation Checkpoint (5 Interactive Reasoning MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Foundations · Q1 · Adjacency List Storage</span><span>Reasoning</span></div>
+        <p class="q">A graph has 8 vertices and 6 undirected edges. How many neighbour entries are stored in its adjacency list?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. 6</button>
+          <button data-i="1">B. 8</button>
+          <button data-i="2">C. 12</button>
+          <button data-i="3">D. 64</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Each undirected edge is stored twice — once in each endpoint's neighbour list. Therefore <code>2 × 6 = 12</code> neighbour entries.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Foundations · Q2 · Matrix Complexity</span><span>First Principles</span></div>
+        <p class="q">Why does adjacency-matrix BFS take <code>O(V²)</code> time?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Because every edge is visited twice.</button>
+          <button data-i="1">B. Because it scans all <code>V</code> possible neighbours (the full row) for each of the <code>V</code> vertices.</button>
+          <button data-i="2">C. Because the queue holds <code>V²</code> elements.</button>
+          <button data-i="3">D. Because each vertex has <code>V²</code> neighbours.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> For every processed vertex, the matrix scans its entire row of <code>V</code> cells (including zeros). Across <code>V</code> vertices, that is <code>V × V = V²</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Foundations · Q3 · Degree Lookup</span><span>O(deg(u))</span></div>
+        <p class="q">Vertex <code>A</code> has 4 neighbours. What does <code>O(deg(A))</code> mean when checking whether a particular neighbour exists?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. One direct array access.</button>
+          <button data-i="1">B. At most proportional to 4 neighbour checks.</button>
+          <button data-i="2">C. Always <code>4²</code> checks.</button>
+          <button data-i="3">D. Scan all vertices and edges in the graph.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> The lookup scans <code>A</code>'s neighbour list, whose length is <code>deg(A) = 4</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Foundations · Q4 · 3-Colour DFS</span><span>Edge Classification</span></div>
+        <p class="q">During directed DFS, you see an edge from the current vertex to a <b>grey</b> ancestor. What does it indicate?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Tree edge</button>
+          <button data-i="1">B. Forward edge</button>
+          <button data-i="2">C. Cross edge</button>
+          <button data-i="3">D. Back edge and a directed cycle</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Grey means the target is still on the active recursion stack. An edge back to an active ancestor closes a directed cycle.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Foundations · Q5 · Deriving O(V + E)</span><span>Core Proof</span></div>
+        <p class="q">Why is adjacency-list BFS <code>O(V + E)</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. It checks <code>V²</code> cells.</button>
+          <button data-i="1">B. It processes each vertex once (<code>O(V)</code>) and scans stored neighbour entries (<code>O(E)</code>).</button>
+          <button data-i="2">C. It sorts all vertices first.</button>
+          <button data-i="3">D. It checks every edge <code>V</code> times.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Vertex work is <code>O(V)</code>; neighbour-entry work is <code>O(E)</code> (specifically <code>2E</code> for an undirected graph). Together: <code>O(V + E)</code>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 2: BFS ============ -->
+<section id="s2">
+  <div class="sec-head">
+    <div>
+      <div class="num">02 · Level-by-Level Exploration</div>
+      <h2>Breadth First Search (BFS)</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('bfs')">▶ Load BFS in 3D Lab</button>
+  </div>
+
+  <p><b>Core Intuition (From Zero):</b> When a computer has 5 vertices to explore, how does it remember which vertex to visit next? It uses a <b>Queue</b> — just like a ticket counter line. Person <code>A</code> arrives first, then <code>B</code>, then <code>C</code>; <code>A</code> gets served first. That rule is <b>FIFO (First In, First Out)</b>.</p>
+
+  <div class="img-card">
+    <img src="https://images.openai.com/static-rsc-4/ASfa2bvZMQ5crEKev-qVFnV7w2C7Xr1jzZ1sUj4nAS17EvXTASvTe3Y5lvHhneG36SB2SV2VQ0qyzgVEVr7cq4CWSRRSzrmsTqh1I5gkXCqrWaNDI3XeNZUYOFL7RYKEsCHGmLv74xWhXoK3ygMDQS9CD549-XLmC8IT-llJjEY?purpose=inline" alt="Queue Data Structure Diagram" loading="lazy" onerror="this.style.display='none'">
+    <div class="cap"><span><b>Queue (FIFO):</b> Items enter at the <b>Rear</b> (Enqueue) and leave from the <b>Front</b> (Dequeue).</span><a href="https://medium.com/%40myofficework000/data-structure-series-queue-data-structure-62b1c5bd335" target="_blank" rel="noopener">Source ↗</a></div>
+  </div>
+
+  <ul>
+    <li><b>ENQUEUE (Insert at Rear):</b> Put a new vertex in the waiting line — <code>[A, B] → Enqueue C → [A, B, C]</code>. <i>Important: Enqueue does NOT mean process; it means add to the waiting line.</i></li>
+    <li><b>DEQUEUE (Remove from Front):</b> Take out the oldest waiting vertex so the program can process it — <code>[A, B, C] → Dequeue → returns A, queue becomes [B, C]</code>.</li>
+  </ul>
+
+  <div class="mini-sim" id="qSim">
+    <div class="bar">
+      <b style="font-size:13.5px">Interactive Queue (FIFO)</b>
+      <button class="p" onclick="qOp('enq')">Enqueue Next</button>
+      <button onclick="qOp('deq')">Dequeue Front</button>
+      <button onclick="qOp('rst')">Reset</button>
+    </div>
+    <div class="slots" id="qSlots"></div>
+    <p class="log" id="qLog"></p>
+  </div>
+
+  <table>
+    <tr><th>Queue Advantage</th><th>Queue Limitation</th></tr>
+    <tr><td>Maintains strict FIFO discovery order (enables level-by-level traversal)</td><td>Does not prioritize weighted/cheaper items (use a Priority Queue for Dijkstra)</td></tr>
+    <tr><td>Guarantees shortest path (fewest edges) in unweighted graphs</td><td>Can consume <code>O(V)</code> extra memory on very wide graphs</td></tr>
+  </table>
+
+  <h3>Why Every Line of BFS Exists (Line-by-Line Breakdown)</h3>
+  <p>BFS uses three variables with distinct jobs — never confuse them: <code>visited</code> prevents repetition, <code>order</code> stores the answer, and <code>q</code> controls the exploration sequence.</p>
+  <table class="command-breakdown">
+    <thead><tr><th>Code Line (Python)</th><th>Why the Programmer Wrote It</th></tr></thead>
+    <tbody>
+      <tr><td><code>q = deque()</code></td><td>Creates an empty double-ended queue; <code>append()</code> and <code>popleft()</code> are both <code>O(1)</code>.</td></tr>
+      <tr><td><code>visited[start] = True</code></td><td>Marks source immediately so no neighbour can rediscover and re-enqueue it.</td></tr>
+      <tr><td><code>q.append(start)</code></td><td>Enqueues the source at the rear of the waiting line (always mark <i>before</i> enqueue!).</td></tr>
+      <tr><td><code>while q:</code></td><td>Repeats while at least one vertex is still waiting in the queue.</td></tr>
+      <tr><td><code>u = q.popleft()</code></td><td>Dequeues the oldest waiting vertex from the front (FIFO).</td></tr>
+      <tr><td><code>order.append(u)</code></td><td>Processes <code>u</code> (records it in the traversal output).</td></tr>
+      <tr><td><code>for v in adj[u]:</code></td><td>Scans every direct neighbour stored in <code>u</code>'s adjacency list.</td></tr>
+      <tr><td><code>if not visited[v]:</code></td><td>Protects against cycles (<code>0 → 1 → 2 → 0</code>) so already-discovered vertices are skipped.</td></tr>
+      <tr><td><code>visited[v] = True</code></td><td><b>Critical line:</b> marks on discovery (enqueue), NOT dequeue — stops two parents from pushing duplicate copies of <code>v</code> (e.g., <code>[2, 3, 3]</code>).</td></tr>
+      <tr><td><code>q.append(v)</code></td><td>Adds the newly discovered neighbour to the rear of the queue for the next level.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Step-by-Step Algorithm &amp; Pseudocode</h3>
+  <ol>
+    <li>Mark <code>source</code> as visited and enqueue it into queue <code>Q</code>.</li>
+    <li>While <code>Q</code> is not empty: dequeue front vertex <code>u</code>, process <code>u</code>, and for each unvisited neighbour <code>v</code> of <code>u</code>, <b>mark <code>v</code> visited immediately</b> and enqueue <code>v</code>.</li>
+    <li>For disconnected graphs, loop over all vertices <code>s = 0..V-1</code>; if <code>!visited[s]</code>, start a fresh BFS from <code>s</code>.</li>
+  </ol>
+<pre class="pseudo">BFS(graph, source):
+  create empty queue Q
+  visited[source] = true
+  Q.enqueue(source)
+  while Q is not empty:
+    u = Q.dequeue()
+    process(u)
+    for each neighbour v of u:
+      if not visited[v]:
+        visited[v] = true    // mark ON ENQUEUE to prevent duplicates!
+        Q.enqueue(v)</pre>
+
+  <h3>Worked Dry-Run (Undirected: <code>0:[1,2], 1:[0,2], 2:[0,1,3,4], 3:[2], 4:[2]</code>)</h3>
+  <table>
+    <tr><th>Step</th><th>Queue After Step</th><th>Visited Order</th></tr>
+    <tr><td>Start at <code>0</code></td><td><code>[0]</code></td><td>—</td></tr>
+    <tr><td>Dequeue <code>0</code>, enqueue <code>1, 2</code></td><td><code>[1, 2]</code></td><td><code>0</code></td></tr>
+    <tr><td>Dequeue <code>1</code> (<code>0, 2</code> already visited)</td><td><code>[2]</code></td><td><code>0, 1</code></td></tr>
+    <tr><td>Dequeue <code>2</code>, enqueue <code>3, 4</code></td><td><code>[3, 4]</code></td><td><code>0, 1, 2</code></td></tr>
+    <tr><td>Dequeue <code>3</code></td><td><code>[4]</code></td><td><code>0, 1, 2, 3</code></td></tr>
+    <tr><td>Dequeue <code>4</code></td><td><code>[]</code></td><td><code>0, 1, 2, 3, 4</code></td></tr>
+  </table>
+
+  <h3>Complexity &amp; Key Applications</h3>
+  <ul>
+    <li><b>Time:</b> <code>O(V + E)</code> with Adjacency List (each vertex enqueued once; each edge checked once per endpoint), <code>O(V²)</code> with Adjacency Matrix. <b>Space:</b> <code>O(V)</code> for queue + visited array.</li>
+    <li><b>Applications:</b> Shortest path in unweighted graphs, level-order traversal, cycle detection in undirected graphs, connected components, bipartite 2-colouring, multi-source BFS (Rotten Oranges, 01 Matrix), Kahn's Topological Sort, and basis of Dijkstra's algorithm.</li>
+  </ul>
+
+  <h3>Readable Exam Code — BFS (Pick Your Language)</h3>
+  <div class="code-box" data-code-group="bfs">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;stdbool.h&gt;
+#define V 5
+#define MAXQ 100
+
+// adj[u][0] stores degree of u; adj[u][1..] stores neighbours
+int adj[V][V + 1];
+
+void addEdge(int u, int v) {
+    adj[u][++adj[u][0]] = v;
+    adj[v][++adj[v][0]] = u; // remove for directed graph
+}
+
+int bfs(int start, int order[V]) {
+    bool visited[V] = { false };
+    int queue[MAXQ], front = 0, rear = 0, count = 0;
+
+    visited[start] = true;          // Step 1: mark source BEFORE enqueue
+    queue[rear++] = start;
+
+    while (front &lt; rear) {          // Step 2: process level by level
+        int u = queue[front++];     // FIFO dequeue
+        order[count++] = u;
+
+        for (int i = 1; i &lt;= adj[u][0]; i++) {
+            int v = adj[u][i];
+            if (!visited[v]) {      // visit each neighbour only once
+                visited[v] = true;
+                queue[rear++] = v;
+            }
+        }
+    }
+    return count;
+}
+
+int bfsAllComponents(int order[V]) {
+    bool visited[V] = { false };
+    int queue[MAXQ], count = 0;
+    for (int s = 0; s &lt; V; s++) {   // outer loop catches disconnected pieces
+        if (visited[s]) continue;
+        int front = 0, rear = 0;
+        visited[s] = true;
+        queue[rear++] = s;
+        while (front &lt; rear) {
+            int u = queue[front++];
+            order[count++] = u;
+            for (int i = 1; i &lt;= adj[u][0]; i++) {
+                int v = adj[u][i];
+                if (!visited[v]) {
+                    visited[v] = true;
+                    queue[rear++] = v;
+                }
+            }
+        }
+    }
+    return count;
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;queue&gt;
+using namespace std;
+
+vector&lt;int&gt; bfs(int start, const vector&lt;vector&lt;int&gt;&gt;&amp; adj) {
+    int V = adj.size();
+    vector&lt;bool&gt; visited(V, false);
+    vector&lt;int&gt; order;
+    queue&lt;int&gt; q;
+
+    visited[start] = true;          // mark on enqueue (prevents duplicates)
+    q.push(start);
+
+    while (!q.empty()) {
+        int u = q.front();          // FIFO: oldest discovered vertex first
+        q.pop();
+        order.push_back(u);
+
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    return order;
+}
+
+// Disconnected-safe wrapper
+vector&lt;int&gt; bfsAllComponents(const vector&lt;vector&lt;int&gt;&gt;&amp; adj) {
+    int V = adj.size();
+    vector&lt;bool&gt; visited(V, false);
+    vector&lt;int&gt; order;
+    for (int s = 0; s &lt; V; s++) {
+        if (visited[s]) continue;
+        queue&lt;int&gt; q;
+        visited[s] = true;
+        q.push(s);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            order.push_back(u);
+            for (int v : adj[u]) {
+                if (!visited[v]) { visited[v] = true; q.push(v); }
+            }
+        }
+    }
+    return order;
+}</pre>
+<pre class="code-pane" data-lang="py">from collections import deque
+
+def bfs(adj, start):
+    visited = [False] * len(adj)
+    order = []
+    q = deque()
+
+    visited[start] = True           # mark on enqueue, NOT on dequeue
+    q.append(start)
+
+    while q:
+        u = q.popleft()             # O(1) FIFO dequeue
+        order.append(u)
+
+        for v in adj[u]:
+            if not visited[v]:
+                visited[v] = True
+                q.append(v)
+    return order
+
+def bfs_all_components(adj):
+    visited = [False] * len(adj)
+    order = []
+    for s in range(len(adj)):       # catches every disconnected component
+        if visited[s]:
+            continue
+        visited[s] = True
+        q = deque([s])
+        while q:
+            u = q.popleft()
+            order.append(u)
+            for v in adj[u]:
+                if not visited[v]:
+                    visited[v] = True
+                    q.append(v)
+    return order</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class GraphBFS {
+    public static List&lt;Integer&gt; bfs(List&lt;List&lt;Integer&gt;&gt; adj, int start) {
+        boolean[] visited = new boolean[adj.size()];
+        List&lt;Integer&gt; order = new ArrayList&lt;&gt;();
+        Queue&lt;Integer&gt; q = new ArrayDeque&lt;&gt;();
+
+        visited[start] = true;      // mark on enqueue
+        q.offer(start);
+
+        while (!q.isEmpty()) {
+            int u = q.poll();       // FIFO dequeue
+            order.add(u);
+
+            for (int v : adj.get(u)) {
+                if (!visited[v]) {
+                    visited[v] = true;
+                    q.offer(v);
+                }
+            }
+        }
+        return order;
+    }
+}</pre>
+  </div>
+
+  <!-- BFS MCQ DRILL (7 Qs) -->
+  <div class="mcq-wrap">
+    <h3>BFS Practice Drill (7 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>BFS · Q1 · Code-Line Trap</span><span>High Yield</span></div>
+        <p class="q">In BFS, what goes wrong if you move <code>visited[v] = true</code> from enqueue time to dequeue time?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. BFS visits vertices in DFS order instead.</button>
+          <button data-i="1">B. The same vertex can be enqueued multiple times before it is dequeued, causing duplicate work and extra queue space.</button>
+          <button data-i="2">C. BFS enters an infinite loop even on an acyclic graph.</button>
+          <button data-i="3">D. Nothing changes; both behave identically in time and memory.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> If two vertices at level 1 share a neighbour <code>x</code> at level 2, marking only on dequeue allows both to push <code>x</code> into the queue. Marking on enqueue guarantees every vertex enters the queue at most once.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>BFS · Q2 · Shortest Path Property</span><span>Concept</span></div>
+        <p class="q">Why does plain BFS guarantee the shortest path from source <code>s</code> in an unweighted graph?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. It sorts adjacency lists by vertex ID.</button>
+          <button data-i="1">B. It backtracks whenever a longer path is found.</button>
+          <button data-i="2">C. Its FIFO queue explores all vertices at distance <code>d</code> before any vertex at distance <code>d + 1</code>.</button>
+          <button data-i="3">D. It relaxes edges <code>V - 1</code> times.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> FIFO ordering keeps the queue monotonic by distance: level 0, then level 1, then level 2. The first time any vertex is discovered is guaranteed to be via the fewest edges.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>BFS · Q3 · Complexity</span><span>Representation</span></div>
+        <p class="q">What are the time complexities of BFS using an Adjacency List vs. an Adjacency Matrix?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(V + E)</code> vs. <code>O(V²)</code></button>
+          <button data-i="1">B. <code>O(V · E)</code> vs. <code>O(V + E)</code></button>
+          <button data-i="2">C. <code>O(E log V)</code> vs. <code>O(V²)</code></button>
+          <button data-i="3">D. <code>O(V)</code> vs. <code>O(E)</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> With an adjacency list, each vertex is dequeued once and each edge is scanned once (twice if undirected) → <code>O(V + E)</code>. With an adjacency matrix, scanning all <code>V</code> columns for each of the <code>V</code> vertices takes <code>O(V²)</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>BFS · Q4 · Dry-Run Trace</span><span>Worked Graph</span></div>
+        <p class="q">On undirected graph <code>0:[1,2], 1:[0,2], 2:[0,1,3,4], 3:[2], 4:[2]</code>, starting BFS from vertex <code>0</code>, what is the queue right after dequeuing <code>2</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>[1, 3, 4]</code></button>
+          <button data-i="1">B. <code>[0, 1, 3, 4]</code></button>
+          <button data-i="2">C. <code>[4]</code></button>
+          <button data-i="3">D. <code>[3, 4]</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Start <code>[0]</code> → dequeue <code>0</code>: <code>[1, 2]</code> → dequeue <code>1</code>: <code>[2]</code> → dequeue <code>2</code>: neighbours <code>0, 1</code> are already visited, so only <code>3, 4</code> are enqueued → <code>[3, 4]</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>BFS · Q5 · Python Code Line</span><span>Efficiency Trap</span></div>
+        <p class="q">In Python BFS, why do we use <code>deque.popleft()</code> instead of <code>list.pop(0)</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>list.pop(0)</code> removes from the wrong end (LIFO).</button>
+          <button data-i="1">B. <code>deque.popleft()</code> is <code>O(1)</code>, whereas <code>list.pop(0)</code> shifts all elements in <code>O(V)</code>, degrading BFS toward <code>O(V² + E)</code>.</button>
+          <button data-i="2">C. Python lists cannot store integers.</button>
+          <button data-i="3">D. <code>deque</code> automatically tracks visited vertices.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Removing index 0 from a Python <code>list</code> shifts every remaining item left in linear time. <code>collections.deque</code> is a doubly linked block queue giving true <code>O(1)</code> FIFO pops.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>BFS · Q6 · Disconnected Graph</span><span>Edge Case</span></div>
+        <p class="q">A graph has 7 vertices with two components <code>{0,1,2,3,4}</code> and <code>{5,6}</code>. Calling single-source <code>bfs(0)</code> without an outer loop visits how many vertices?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. 7</button>
+          <button data-i="1">B. 2</button>
+          <button data-i="2">C. 5 (misses vertices 5 and 6)</button>
+          <button data-i="3">D. Causes a runtime crash</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Single-source BFS only reaches the connected component containing the source. Wrapping BFS in <code>for s in 0..V-1: if !visited[s]: bfs(s)</code> is mandatory to visit all 7 vertices.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>BFS · Q7 · Queue Checkpoint</span><span>FIFO Trace</span></div>
+        <p class="q">Suppose <code>q = deque([2, 5, 7])</code>. After executing <code>x = q.popleft()</code> followed by <code>q.append(9)</code>, what are <code>x</code> and <code>q</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>x = 7</code>, <code>q = [2, 5, 9]</code></button>
+          <button data-i="1">B. <code>x = 2</code>, <code>q = [5, 7, 9]</code></button>
+          <button data-i="2">C. <code>x = 2</code>, <code>q = [9, 5, 7]</code></button>
+          <button data-i="3">D. <code>x = 9</code>, <code>q = [2, 5, 7]</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> <code>popleft()</code> removes from the FRONT (<code>x = 2</code>), and <code>append(9)</code> inserts at the REAR → <code>[5, 7, 9]</code>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 3: DFS & COMPARISON ============ -->
+<section id="s3">
+  <div class="sec-head">
+    <div>
+      <div class="num">03 · Deep Exploration &amp; Backtracking</div>
+      <h2>Depth First Search (DFS) &amp; BFS vs. DFS</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('dfs')">▶ Load DFS in 3D Lab</button>
+  </div>
+
+  <p><b>Core Intuition (From Zero):</b> Imagine a <b>pile of dinner plates</b>. Put plate <code>A</code> down, then <code>B</code> on top, then <code>C</code> on top. Which plate comes off first? <code>C</code> — the newest one. That is a <b>Stack: LIFO (Last In, First Out)</b>. DFS uses a stack (either an explicit stack or the computer's <b>Call Stack</b> via recursion) to explore a <b>maze</b> as deeply as possible along one branch, hitting a dead end and <b>backtracking</b> to the previous junction.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:14px 0">
+    <div class="img-card" style="margin:0">
+      <img src="https://images.openai.com/static-rsc-4/Q789iGKaUoQ5OFjFLE8G4QLzNYUtB7LjEG3uDtHOIq4JqyqQWdxj7AjxQwmDkSMOmLjcBIa_ajnyjfhnfIP6PcvGGIlbPobUCAQyCcW_7zJ3J-Jt8WoIQcVreM-yFQW4L1tye6KXahk-zolcl2qSLnctj-Lckdjh6olcqnkL0HU?purpose=inline" alt="Stack of dinner plates LIFO analogy" loading="lazy" onerror="this.style.display='none'">
+      <div class="cap"><span><b>Stack (LIFO):</b> Push adds to TOP; Pop removes from TOP.</span><a href="https://commons.wikimedia.org/wiki/File%3AStack_of_dinner_plates.jpg" target="_blank" rel="noopener">Wikimedia ↗</a></div>
+    </div>
+    <div class="img-card" style="margin:0">
+      <img src="https://images.openai.com/static-rsc-4/7x9FBYI0y2_PjRKeIOqmsFgLO0ifV8OOGPNulLVl7sULLm4upfsf-6bXv6V5d8cQPCkmRw4T0aFl4-d_tGI-jn2HEZZ2McLdWpzPKt41je9h24kihxWFJIy0xqEJJVHnN2l2XV9S_9dkABtU5n-EBKCCNSaqxASKFbzSfq9j1tA?purpose=inline" alt="Maze backtracking analogy for DFS" loading="lazy" onerror="this.style.display='none'">
+      <div class="cap"><span><b>Maze Backtracking:</b> Dive deep until dead end, then rewind to last junction.</span><a href="https://www.countryfile.com/go-outdoors/days-out/guide-to-the-best-mazes-in-britain" target="_blank" rel="noopener">Source ↗</a></div>
+    </div>
+  </div>
+
+  <div class="mini-sim" id="sSim">
+    <div class="bar">
+      <b style="font-size:13.5px">Interactive Stack (LIFO)</b>
+      <button class="p" onclick="sOp('push')">Push Next</button>
+      <button onclick="sOp('pop')">Pop Top</button>
+      <button onclick="sOp('rst')">Reset</button>
+    </div>
+    <div class="slots" id="sSlots"></div>
+    <p class="log" id="sLog"></p>
+  </div>
+
+  <h3>How Recursion Uses the Computer's Call Stack (Implicit Stack)</h3>
+  <p>On a chain <code>0 → 1 → 2 → 3</code>, calling <code>dfs(0)</code> pauses <code>dfs(0)</code> and pushes <code>dfs(1)</code>, then <code>dfs(2)</code>, then <code>dfs(3)</code> onto the system <b>Call Stack</b>. When <code>dfs(3)</code> has no unvisited neighbours, it returns, unwinding back to <code>dfs(2)</code> right where it paused — that automatic unwinding <b>is backtracking</b>.</p>
+
+  <h3>Iterative DFS Dry-Run Trace (Watch Duplicate <code>2</code> Get Skipped!)</h3>
+  <table>
+    <tr><th>Operation</th><th>Stack (Bottom → Top)</th><th>Visited Order</th></tr>
+    <tr><td>Start</td><td><code>[0]</code></td><td>—</td></tr>
+    <tr><td>Pop <code>0</code>, push <code>2, 1</code> (reversed)</td><td><code>[2, 1]</code></td><td><code>0</code></td></tr>
+    <tr><td>Pop <code>1</code>, push <code>2</code></td><td><code>[2, 2]</code></td><td><code>0, 1</code></td></tr>
+    <tr><td>Pop <code>2</code>, push <code>4, 3</code> (reversed)</td><td><code>[2, 4, 3]</code></td><td><code>0, 1, 2</code></td></tr>
+    <tr><td>Pop <code>3</code></td><td><code>[2, 4]</code></td><td><code>0, 1, 2, 3</code></td></tr>
+    <tr><td>Pop <code>4</code></td><td><code>[2]</code></td><td><code>0, 1, 2, 3, 4</code></td></tr>
+    <tr><td>Pop duplicate <code>2</code> → <code>if visited[u]: continue</code></td><td><code>[]</code></td><td>Unchanged (<code>0 → 1 → 2 → 3 → 4</code>)</td></tr>
+  </table>
+
+  <h3>Recursive DFS vs. Iterative DFS</h3>
+  <table>
+    <tr><th>Feature</th><th>Recursive DFS</th><th>Iterative DFS</th></tr>
+    <tr><td><b>Stack Managed By</b></td><td>Implicit system Call Stack</td><td>Explicit stack created by programmer</td></tr>
+    <tr><td><b>Backtracking</b></td><td>Automatic via function return</td><td>Manual push / pop loop</td></tr>
+    <tr><td><b>Visited Marked</b></td><td>On function entry</td><td>On pop (with duplicate skip) or on push</td></tr>
+    <tr><td><b>Risk</b></td><td>Recursion depth limit (stack overflow on deep chains)</td><td>Explicit stack can grow up to <code>O(E)</code> if duplicates pushed</td></tr>
+  </table>
+
+  <div class="tip"><b>Exam-Ready Definitions:</b> <b>Stack</b> = LIFO linear structure where Push (insert) and Pop (remove) happen at TOP. <b>DFS</b> = graph traversal exploring as deep as possible via recursion or explicit stack before backtracking. <b>Backtracking</b> = returning to a previous vertex when no unvisited neighbours remain.</div>
+
+  <h3>Recursive vs. Iterative Pseudocode</h3>
+<pre class="pseudo">DFS(graph, u, visited):                  // Recursive (call stack)
+  visited[u] = true
+  process(u)
+  for each neighbour v of u:
+    if not visited[v]:
+      DFS(graph, v, visited)
+
+DFS_ITERATIVE(graph, source):            // Explicit LIFO stack
+  stack = [source]
+  while stack not empty:
+    u = stack.pop()
+    if visited[u]: continue              // safe when marking on pop
+    visited[u] = true; process(u)
+    for each neighbour v of u in REVERSE order:
+      if not visited[v]: stack.push(v)</pre>
+
+  <div class="warn"><b>Important C-Code vs. Pseudocode Detail:</b> Marking <code>visited[u]</code> on <b>pop</b> (with <code>if (visited[u]) continue;</code>) and pushing neighbours in <b>reverse order</b> reproduces the exact same traversal order and DFS tree as recursive DFS! Marking on push fixes a vertex's parent early and can produce a slightly different valid DFS tree. Compare both variants in the 3D Lab!</div>
+
+  <h3>Directed DFS Edge Classification &amp; Key Uses</h3>
+  <ul>
+    <li><b>4 Directed Edge Classes:</b> <b>Tree edges</b> (discover new vertex), <b>Back edges</b> (point to an ancestor still on the recursion stack → <b>proves a cycle!</b>), <b>Forward edges</b> (to finished descendant), <b>Cross edges</b> (between unrelated finished subtrees).</li>
+    <li><b>Applications:</b> Cycle detection, Topological Sort of a DAG, Strongly Connected Components (Tarjan's / Kosaraju's), Bridges &amp; Articulation Points, Flood Fill / Number of Islands, and Backtracking (N-Queens, Sudoku, Rat in a Maze).</li>
+  </ul>
+
+  <h3>BFS vs. DFS — Head-to-Head Comparison</h3>
+  <table>
+    <tr><th>Aspect</th><th>BFS</th><th>DFS</th></tr>
+    <tr><td><b>Data Structure</b></td><td>Queue (FIFO)</td><td>Stack / Recursion (LIFO)</td></tr>
+    <tr><td><b>Traversal Style</b></td><td>Level by level (breadth-wise)</td><td>One path deep, then backtrack</td></tr>
+    <tr><td><b>Shortest Path (Unweighted)</b></td><td><b>Yes, guaranteed</b></td><td>No</td></tr>
+    <tr><td><b>Memory Profile</b></td><td>Higher on wide/shallow graphs (full frontier)</td><td>Lower on wide/shallow; <code>O(V)</code> on skewed chains</td></tr>
+    <tr><td><b>Typical Extra Info</b></td><td>Distance / level from source</td><td>Discovery time, finish time, parent</td></tr>
+    <tr><td><b>Time / Space (Adj List)</b></td><td><code>O(V + E)</code> / <code>O(V)</code></td><td><code>O(V + E)</code> / <code>O(V)</code></td></tr>
+  </table>
+  <div class="tip"><b>Exam Rule of Thumb:</b> Sees <i>"shortest"</i>, <i>"minimum steps"</i>, or <i>"level"</i> → think <b>BFS</b>. Sees <i>"all paths"</i>, <i>"cycles"</i>, <i>"ordering"</i>, <i>"components"</i>, or <i>"backtracking"</i> → think <b>DFS</b>.</div>
+
+  <h3>Readable Exam Code — DFS Recursive + Iterative</h3>
+  <div class="code-box" data-code-group="dfs">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;stdbool.h&gt;
+#define V 5
+#define MAXS 100
+
+int adj[V][V + 1];
+
+// 1. Recursive DFS helper
+void dfsRec(int u, bool visited[V], int order[V], int *count) {
+    visited[u] = true;
+    order[(*count)++] = u;
+
+    for (int i = 1; i &lt;= adj[u][0]; i++) {
+        int v = adj[u][i];
+        if (!visited[v]) {
+            dfsRec(v, visited, order, count); // dive deep
+        }
+    }
+}
+
+// Disconnected-safe recursive DFS
+int dfsAllComponents(int order[V]) {
+    bool visited[V] = { false };
+    int count = 0;
+    for (int s = 0; s &lt; V; s++) {
+        if (!visited[s]) dfsRec(s, visited, order, &amp;count);
+    }
+    return count;
+}
+
+// 2. Iterative DFS using explicit stack (marks on pop)
+int dfsIterative(int start, int order[V]) {
+    bool visited[V] = { false };
+    int stack[MAXS], top = -1, count = 0;
+    stack[++top] = start;
+
+    while (top &gt;= 0) {
+        int u = stack[top--];       // LIFO pop
+        if (visited[u]) continue;   // skip stale duplicate on stack
+        visited[u] = true;
+        order[count++] = u;
+
+        // Push in reverse so first listed neighbour is popped first
+        for (int i = adj[u][0]; i &gt;= 1; i--) {
+            int v = adj[u][i];
+            if (!visited[v]) stack[++top] = v;
+        }
+    }
+    return count;
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+#include &lt;stack&gt;
+using namespace std;
+
+void dfsRec(int u, const vector&lt;vector&lt;int&gt;&gt;&amp; adj,
+            vector&lt;bool&gt;&amp; visited, vector&lt;int&gt;&amp; order) {
+    visited[u] = true;
+    order.push_back(u);
+    for (int v : adj[u]) {
+        if (!visited[v]) dfsRec(v, adj, visited, order);
+    }
+}
+
+vector&lt;int&gt; dfsIterative(int start, const vector&lt;vector&lt;int&gt;&gt;&amp; adj) {
+    vector&lt;bool&gt; visited(adj.size(), false);
+    vector&lt;int&gt; order;
+    stack&lt;int&gt; st;
+    st.push(start);
+
+    while (!st.empty()) {
+        int u = st.top(); st.pop();
+        if (visited[u]) continue;   // discard duplicate pushed earlier
+        visited[u] = true;
+        order.push_back(u);
+
+        // Push in reverse to match recursive left-to-right order
+        for (int i = (int)adj[u].size() - 1; i &gt;= 0; i--) {
+            int v = adj[u][i];
+            if (!visited[v]) st.push(v);
+        }
+    }
+    return order;
+}</pre>
+<pre class="code-pane" data-lang="py">def dfs_recursive(adj, u, visited, order):
+    visited[u] = True
+    order.append(u)
+    for v in adj[u]:
+        if not visited[v]:
+            dfs_recursive(adj, v, visited, order)
+
+def dfs_iterative(adj, start):
+    visited = [False] * len(adj)
+    order = []
+    stack = [start]
+
+    while stack:
+        u = stack.pop()             # LIFO pop
+        if visited[u]:
+            continue                # skip duplicates safely
+        visited[u] = True
+        order.append(u)
+
+        # Push reversed so adj[u][0] is popped first
+        for v in reversed(adj[u]):
+            if not visited[v]:
+                stack.append(v)
+    return order</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class GraphDFS {
+    public static void dfsRec(int u, List&lt;List&lt;Integer&gt;&gt; adj,
+                              boolean[] visited, List&lt;Integer&gt; order) {
+        visited[u] = true;
+        order.add(u);
+        for (int v : adj.get(u)) {
+            if (!visited[v]) dfsRec(v, adj, visited, order);
+        }
+    }
+
+    public static List&lt;Integer&gt; dfsIterative(List&lt;List&lt;Integer&gt;&gt; adj, int start) {
+        boolean[] visited = new boolean[adj.size()];
+        List&lt;Integer&gt; order = new ArrayList&lt;&gt;();
+        Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();
+        stack.push(start);
+
+        while (!stack.isEmpty()) {
+            int u = stack.pop();
+            if (visited[u]) continue;
+            visited[u] = true;
+            order.add(u);
+
+            List&lt;Integer&gt; nbrs = adj.get(u);
+            for (int i = nbrs.size() - 1; i &gt;= 0; i--) {
+                int v = nbrs.get(i);
+                if (!visited[v]) stack.push(v);
+            }
+        }
+        return order;
+    }
+}</pre>
+  </div>
+
+  <!-- DFS MCQ DRILL (11 Qs) -->
+  <div class="mcq-wrap">
+    <h3>DFS &amp; BFS-vs-DFS Practice Drill (11 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>DFS · Q1 · Code-Line Logic</span><span>Iterative Stack</span></div>
+        <p class="q">In iterative DFS (marking on pop), why do we push neighbours in <b>reverse order</b> (<code>i = deg(u) down to 1</code>)?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. It reduces time complexity from <code>O(V²)</code> to <code>O(V + E)</code>.</button>
+          <button data-i="1">B. Otherwise the algorithm misses disconnected components.</button>
+          <button data-i="2">C. Because a stack is LIFO, pushing in reverse ensures the first listed neighbour is popped and visited first — matching recursive DFS.</button>
+          <button data-i="3">D. It prevents stack overflow on cycles.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> If <code>adj[0] = [1, 2]</code>, pushing <code>2</code> then <code>1</code> puts <code>1</code> on top of the LIFO stack so <code>1</code> is popped first, reproducing recursive order.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>DFS · Q2 · Code-Line Bug</span><span>Iterative Stack</span></div>
+        <p class="q">In iterative DFS that marks <code>visited[u] = true</code> on pop, what happens if you delete the line <code>if (visited[u]) continue;</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Vertices pushed more than once before being popped get processed/printed multiple times.</button>
+          <button data-i="1">B. The code will not compile.</button>
+          <button data-i="2">C. It becomes identical to BFS.</button>
+          <button data-i="3">D. No vertex is ever visited.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Because a vertex isn't marked until popped, two different neighbours can both push it onto the stack. When the second copy is popped later, skipping <code>if (visited[u]) continue;</code> processes it a second time.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>DFS · Q3 · Directed Edge Classes</span><span>Cycle Detection</span></div>
+        <p class="q">During DFS on a <b>directed</b> graph, which edge class proves the graph contains a cycle?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Any edge to an already-visited (black/finished) vertex.</button>
+          <button data-i="1">B. A <b>back edge</b> to an ancestor still currently on the recursion stack (grey).</button>
+          <button data-i="2">C. A forward edge.</button>
+          <button data-i="3">D. A cross edge.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> In a directed graph (e.g., <code>0→1, 0→2, 2→1</code>), reaching a finished (black) vertex <code>1</code> is a cross/forward edge, NOT a cycle. Only a back edge to an active (grey) ancestor proves a cycle.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>DFS · Q4 · Dry-Run Uniqueness</span><span>Concept</span></div>
+        <p class="q">For undirected graph <code>0:[1,2], 1:[0,2], 2:[0,1,3,4], 3:[2], 4:[2]</code>, starting DFS at <code>0</code>, if adjacency list of <code>0</code> is stored as <code>[2, 1]</code> instead of <code>[1, 2]</code>, what happens?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. DFS still outputs <code>0 → 1 → 2 → 3 → 4</code>.</button>
+          <button data-i="1">B. DFS fails because adjacency lists must be sorted.</button>
+          <button data-i="2">C. DFS skips vertex <code>1</code>.</button>
+          <button data-i="3">D. DFS produces a different valid order starting <code>0 → 2 → ...</code> because DFS order is not unique.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> DFS order depends on neighbour storage order; from <code>0</code> it immediately dives into <code>2</code>, then <code>1</code> (or <code>3, 4</code>), producing a different but equally valid DFS traversal.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>DFS · Q5 · Space Complexity</span><span>Worst Case</span></div>
+        <p class="q">What is the worst-case auxiliary space complexity of recursive DFS on a graph with <code>V</code> vertices (such as a single long chain)?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(1)</code></button>
+          <button data-i="1">B. <code>O(log V)</code></button>
+          <button data-i="2">C. <code>O(V)</code> (<code>visited[]</code> array + recursion call stack depth up to <code>V</code>)</button>
+          <button data-i="3">D. <code>O(V²)</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> On a skewed chain <code>0–1–2–...–(V-1)</code>, recursion depth reaches <code>V</code> frames alongside the <code>O(V)</code> visited array → <code>O(V)</code> auxiliary space.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>BFS vs DFS · Q6 · Problem Selection</span><span>Exam Rule</span></div>
+        <p class="q">You must find the <b>minimum number of moves</b> to escape an unweighted 2D maze. Which traversal should you pick?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. BFS — explores strictly by move count (levels), so the first time the exit is reached is guaranteed minimum.</button>
+          <button data-i="1">B. DFS — always finds the shortest path first.</button>
+          <button data-i="2">C. Kruskal's MST.</button>
+          <button data-i="3">D. Topological Sort.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> "Minimum moves / fewest edges" in an unweighted graph = BFS. DFS can reach the exit via a long winding detour before exploring a 2-step path.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>BFS vs DFS · Q7 · Memory Tradeoff</span><span>Architecture</span></div>
+        <p class="q">On a very wide, shallow tree/graph (high branching factor, small depth), which traversal typically uses <b>less</b> peak memory?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. BFS</button>
+          <button data-i="1">B. DFS — stores only the current root-to-leaf path, whereas BFS must hold an entire wide frontier level.</button>
+          <button data-i="2">C. Both hold the exact same number of nodes simultaneously.</button>
+          <button data-i="3">D. Neither uses memory.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> BFS queues an entire level at once (potentially <code>O(b^d)</code> nodes in a wide tree), while DFS only holds one active path of length <code>d</code> on its stack.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Foundations · Q8 · Representations</span><span>Space &amp; Lookup</span></div>
+        <p class="q">A sparse graph has <code>V = 10,000</code> vertices and <code>E = 15,000</code> edges. Which representation is best for running BFS/DFS?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Adjacency Matrix — uses only 15,000 entries.</button>
+          <button data-i="1">B. Edge List — allows <code>O(1)</code> neighbour iteration.</button>
+          <button data-i="2">C. Adjacency Matrix — runs BFS in <code>O(V + E)</code>.</button>
+          <button data-i="3">D. Adjacency List — takes <code>O(V + E)</code> space (~25k entries) instead of <code>10⁸</code> matrix cells, and runs BFS/DFS in <code>O(V + E)</code>.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> An adjacency matrix for <code>V = 10,000</code> allocates <code>10⁸</code> cells (~400 MB for ints) and forces <code>O(V²)</code> traversal. An adjacency list stores only existing edges in <code>O(V + E)</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Stack · Q9 · LIFO Rule</span><span>Basic Operation</span></div>
+        <p class="q">A stack contains <code>[10, 20, 30]</code> (bottom → top). What does <code>stack.pop()</code> return?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. 10</button>
+          <button data-i="1">B. 20</button>
+          <button data-i="2">C. 30</button>
+          <button data-i="3">D. All three elements</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> 30 entered last (top of stack), so it leaves first under LIFO.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>DFS · Q10 · Stack Choice</span><span>Why LIFO?</span></div>
+        <p class="q">Why does DFS use a stack instead of a queue?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. To visit the oldest waiting vertex first.</button>
+          <button data-i="1">B. To explore the most recently discovered vertex first and dive deeper down one branch.</button>
+          <button data-i="2">C. To sort vertices by weight.</button>
+          <button data-i="3">D. To guarantee unweighted shortest paths.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> LIFO always pops the newest discovered neighbour next, driving the search deep before backtracking.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>DFS · Q11 · Recursion</span><span>Implicit Stack</span></div>
+        <p class="q">In recursive DFS, where does the computer remember unfinished function calls waiting to backtrack?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Queue</button>
+          <button data-i="1">B. Adjacency matrix</button>
+          <button data-i="2">C. Call stack</button>
+          <button data-i="3">D. Edge list</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Each recursive call pushes a frame onto the system Call Stack, preserving local state until child calls return.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· Cormen, Leiserson, Rivest &amp; Stein, <i>Introduction to Algorithms (CLRS, 4th Ed.)</i>, Ch. 20: Elementary Graph Algorithms</div>
+    <div>· Robert Sedgewick &amp; Kevin Wayne, <i>Algorithms (4th Ed.)</i>, Ch. 4: Graphs</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 4: SPECIAL CASES & MULTI-SOURCE BFS ============ -->
+<section id="s4">
+  <div class="sec-head">
+    <div>
+      <div class="num">04 · Special Cases &amp; Simultaneous Frontier</div>
+      <h2>Special Cases &amp; Multi-Source BFS</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('multi')">▶ Load Multi-Source BFS in 3D Lab</button>
+  </div>
+
+  <h3>Handling 3 Critical Special Cases</h3>
+  <table>
+    <tr><th>Special Case</th><th>Trap / Why Plain Traversal Fails</th><th>Exact Fix</th></tr>
+    <tr><td><b>Disconnected Graphs</b></td><td>Single-source BFS/DFS only explores the component reachable from <code>source</code>.</td><td>Wrap traversal in an outer loop <code>for s = 0..V-1</code>; launch fresh BFS/DFS whenever <code>!visited[s]</code>.</td></tr>
+    <tr><td><b>Directed Graphs</b></td><td>Reaching a previously visited vertex does <b>not</b> automatically mean a cycle (it could be a finished branch).</td><td>Use <b>3-colour marking</b>: White (0 = unvisited), Grey (1 = on current recursion stack), Black (2 = finished). Only a Grey neighbour proves a cycle.</td></tr>
+    <tr><td><b>Weighted Graphs</b></td><td>Plain BFS/DFS ignore edge weights (treat every edge as cost 1).</td><td>Upgrade to <b>Dijkstra</b> (non-negative weights), <b>Bellman–Ford</b> (negative weights), or <b>Floyd–Warshall</b> (all-pairs).</td></tr>
+  </table>
+
+  <h3>Multi-Source BFS — Core Intuition (Rotten Oranges From Zero)</h3>
+  <p>Ordinary BFS starts from 1 source. What if a supermarket grid has <b>multiple rotten oranges</b> initially (<code>0 = empty, 1 = fresh, 2 = rotten</code>)? Every minute, every rotten orange rots its 4 orthogonal neighbours (Up, Down, Left, Right). Instead of running <code>k</code> separate BFS passes (<code>O(k · N · M)</code>), <b>Multi-Source BFS puts ALL initial sources into ONE shared queue at distance 0 before starting the loop</b>. FIFO ordering expands all wavefronts together in a single <b><code>O(V + E) = O(N · M)</code></b> pass.</p>
+
+  <table>
+    <tr><th>Term</th><th>Meaning in Rotten Oranges</th><th>Why It Matters</th></tr>
+    <tr><td><b>Multi-source</b></td><td>Multiple starting cells (<code>grid[r][c] == 2</code>)</td><td>Seeded into one queue upfront at <code>dist = 0</code></td></tr>
+    <tr><td><b>Distance</b></td><td>Minutes elapsed from nearest source</td><td><code>dist[nr][nc] = dist[r][c] + 1</code></td></tr>
+    <tr><td><b>Wavefront</b></td><td>Boundary of newly rotted cells in queue</td><td>Expands globally minute-by-minute via FIFO</td></tr>
+    <tr><td><b>Unreachable</b></td><td>Fresh orange isolated by empty cells (<code>0</code>)</td><td><code>fresh &gt; 0</code> at end → return <code>-1</code></td></tr>
+  </table>
+
+  <h3>Line-by-Line Rotten Oranges Breakdown</h3>
+  <table class="command-breakdown">
+    <thead><tr><th>Code Line (Python)</th><th>Why the Programmer Wrote It</th></tr></thead>
+    <tbody>
+      <tr><td><code>dist = [[-1]*M for _ in range(N)]</code></td><td>2D distance matrix initialized to <code>-1</code>; doubles as the <code>visited</code> array (<code>-1</code> = unvisited, <code>≥ 0</code> = minutes).</td></tr>
+      <tr><td><code>if grid[r][c] == 2: q.append((r,c)); dist[r][c]=0</code></td><td>Pre-seeds ALL initial rotten sources at distance <code>0</code> before <code>while q:</code> starts — the defining step of Multi-Source BFS.</td></tr>
+      <tr><td><code>elif grid[r][c] == 1: fresh += 1</code></td><td>Counts total fresh oranges so we can detect trapped/unreachable oranges at the end.</td></tr>
+      <tr><td><code>dirs = [(-1,0),(1,0),(0,-1),(0,1)]</code></td><td>4 orthogonal offsets (Up, Down, Left, Right) replacing four repetitive blocks.</td></tr>
+      <tr><td><code>0 &lt;= nr &lt; N and 0 &lt;= nc &lt; M</code></td><td><b>Must come FIRST:</b> short-circuits before indexing <code>grid[nr][nc]</code> (in Python, <code>nr = -1</code> would silently wrap to the last row!).</td></tr>
+      <tr><td><code>dist[nr][nc] = dist[r][c] + 1</code></td><td>Fresh neighbour rots 1 minute after current orange; first visit is guaranteed minimum distance from ANY source.</td></tr>
+      <tr><td><code>return max_time if fresh == 0 else -1</code></td><td>Returns total minutes if every fresh orange rotted, else <code>-1</code> if any remained trapped.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Full Dry-Run (Notes 3×3 Grid vs. 2-Source Variation)</h3>
+  <table>
+    <tr><th>Step (Notes Grid: 1 source at <code>(0,0)</code>, 6 fresh)</th><th>Queue After Step</th><th>Fresh Left</th></tr>
+    <tr><td>Seed <code>(0,0)</code> at <code>d=0</code></td><td><code>[(0,0)]</code></td><td>6</td></tr>
+    <tr><td>Pop <code>(0,0)</code> → rot <code>(1,0), (0,1)</code> at <code>d=1</code></td><td><code>[(1,0), (0,1)]</code></td><td>4</td></tr>
+    <tr><td>Pop <code>(1,0)</code> → rot <code>(1,1)</code> at <code>d=2</code></td><td><code>[(0,1), (1,1)]</code></td><td>3</td></tr>
+    <tr><td>Pop <code>(0,1)</code> → <code>(1,1)</code> already reached; rot <code>(0,2)</code> at <code>d=2</code></td><td><code>[(1,1), (0,2)]</code></td><td>2</td></tr>
+    <tr><td>Pop <code>(1,1)</code> → rot <code>(2,1)</code> at <code>d=3</code>; pop <code>(0,2)</code> (nothing new)</td><td><code>[(2,1)]</code></td><td>1</td></tr>
+    <tr><td>Pop <code>(2,1)</code> → rot <code>(2,2)</code> at <code>d=4</code>; pop <code>(2,2)</code> (done)</td><td><code>[]</code></td><td><b>0 → Answer = 4 min</b></td></tr>
+  </table>
+
+  <div class="tip"><b>2-Source Variation (True Multi-Source Power):</b> If both <code>(0,0)</code> AND <code>(2,2)</code> start rotten (<code>q = [(0,0), (2,2)]</code> at <code>d=0</code>), minute 1 rots <code>(1,0), (0,1), (2,1)</code> and minute 2 rots <code>(1,1), (0,2)</code> → total time drops from 4 min to <b>2 min</b> in one <code>O(N·M)</code> pass!</div>
+
+  <div class="tip"><b>Exam-Ready Definition:</b> <i>Multi-Source BFS</i> inserts all initial sources into one queue at distance 0, then runs ordinary BFS so every reachable vertex receives its shortest distance to the nearest source in <code>O(V + E)</code> time and <code>O(V)</code> space.</div>
+
+  <h3>Readable Exam Code — Multi-Source BFS (Rotten Oranges Grid)</h3>
+  <div class="code-box" data-code-group="multi">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#define N 3
+#define M 3
+
+int grid[N][M] = {
+    {2, 1, 1},   // 2 = rotten source, 1 = fresh, 0 = empty
+    {1, 1, 0},
+    {0, 1, 1}
+};
+int dr[4] = {-1, 1, 0, 0};   // Up, Down, Left, Right
+int dc[4] = {0, 0, -1, 1};
+
+int minutesToRotAll() {
+    int qr[N * M], qc[N * M], front = 0, rear = 0;
+    int dist[N][M];
+    memset(dist, -1, sizeof(dist));
+    int freshCount = 0;
+
+    // Step 1: Seed queue with ALL initially rotten oranges at dist 0
+    for (int i = 0; i &lt; N; i++) {
+        for (int j = 0; j &lt; M; j++) {
+            if (grid[i][j] == 2) {
+                qr[rear] = i; qc[rear] = j; rear++;
+                dist[i][j] = 0;
+            } else if (grid[i][j] == 1) {
+                freshCount++;
+            }
+        }
+    }
+
+    // Step 2: Standard BFS expands all wavefronts simultaneously
+    int maxTime = 0;
+    while (front &lt; rear) {
+        int r = qr[front], c = qc[front];
+        front++;
+        for (int d = 0; d &lt; 4; d++) {
+            int nr = r + dr[d], nc = c + dc[d];
+            if (nr &gt;= 0 &amp;&amp; nr &lt; N &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; M &amp;&amp;
+                grid[nr][nc] == 1 &amp;&amp; dist[nr][nc] == -1) {
+                dist[nr][nc] = dist[r][c] + 1;
+                if (dist[nr][nc] &gt; maxTime) maxTime = dist[nr][nc];
+                freshCount--;
+                qr[rear] = nr; qc[rear] = nc; rear++;
+            }
+        }
+    }
+    return (freshCount == 0) ? maxTime : -1;  // -1 if any fresh orange survives
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+#include &lt;queue&gt;
+#include &lt;algorithm&gt;
+using namespace std;
+
+int minutesToRotAll(vector&lt;vector&lt;int&gt;&gt;&amp; grid) {
+    int N = grid.size(), M = grid[0].size();
+    vector&lt;vector&lt;int&gt;&gt; dist(N, vector&lt;int&gt;(M, -1));
+    queue&lt;pair&lt;int,int&gt;&gt; q;
+    int fresh = 0;
+
+    // Push all sources at time 0
+    for (int i = 0; i &lt; N; i++) {
+        for (int j = 0; j &lt; M; j++) {
+            if (grid[i][j] == 2) { q.push({i, j}); dist[i][j] = 0; }
+            else if (grid[i][j] == 1) fresh++;
+        }
+    }
+
+    int dr[4] = {-1, 1, 0, 0}, dc[4] = {0, 0, -1, 1};
+    int maxTime = 0;
+    while (!q.empty()) {
+        auto [r, c] = q.front(); q.pop();
+        for (int d = 0; d &lt; 4; d++) {
+            int nr = r + dr[d], nc = c + dc[d];
+            if (nr &gt;= 0 &amp;&amp; nr &lt; N &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; M &amp;&amp;
+                grid[nr][nc] == 1 &amp;&amp; dist[nr][nc] == -1) {
+                dist[nr][nc] = dist[r][c] + 1;
+                maxTime = max(maxTime, dist[nr][nc]);
+                fresh--;
+                q.push({nr, nc});
+            }
+        }
+    }
+    return (fresh == 0) ? maxTime : -1;
+}</pre>
+<pre class="code-pane" data-lang="py">from collections import deque
+
+def minutes_to_rot_all(grid):
+    N, M = len(grid), len(grid[0])
+    dist = [[-1] * M for _ in range(N)]
+    q = deque()
+    fresh = 0
+
+    # Push ALL initially rotten oranges at distance 0
+    for r in range(N):
+        for c in range(M):
+            if grid[r][c] == 2:
+                q.append((r, c))
+                dist[r][c] = 0
+            elif grid[r][c] == 1:
+                fresh += 1
+
+    max_time = 0
+    dirs = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    while q:
+        r, c = q.popleft()
+        for dr, dc in dirs:
+            nr, nc = r + dr, c + dc
+            if 0 &lt;= nr &lt; N and 0 &lt;= nc &lt; M and grid[nr][nc] == 1 and dist[nr][nc] == -1:
+                dist[nr][nc] = dist[r][c] + 1
+                max_time = max(max_time, dist[nr][nc])
+                fresh -= 1
+                q.append((nr, nc))
+
+    return max_time if fresh == 0 else -1</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class MultiSourceBFS {
+    public static int minutesToRotAll(int[][] grid) {
+        int N = grid.length, M = grid[0].length;
+        int[][] dist = new int[N][M];
+        for (int[] row : dist) Arrays.fill(row, -1);
+        Queue&lt;int[]&gt; q = new ArrayDeque&lt;&gt;();
+        int fresh = 0;
+
+        for (int r = 0; r &lt; N; r++) {
+            for (int c = 0; c &lt; M; c++) {
+                if (grid[r][c] == 2) { q.offer(new int[]{r, c}); dist[r][c] = 0; }
+                else if (grid[r][c] == 1) fresh++;
+            }
+        }
+
+        int[] dr = {-1, 1, 0, 0}, dc = {0, 0, -1, 1};
+        int maxTime = 0;
+        while (!q.isEmpty()) {
+            int[] cur = q.poll();
+            int r = cur[0], c = cur[1];
+            for (int d = 0; d &lt; 4; d++) {
+                int nr = r + dr[d], nc = c + dc[d];
+                if (nr &gt;= 0 &amp;&amp; nr &lt; N &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; M &amp;&amp;
+                    grid[nr][nc] == 1 &amp;&amp; dist[nr][nc] == -1) {
+                    dist[nr][nc] = dist[r][c] + 1;
+                    maxTime = Math.max(maxTime, dist[nr][nc]);
+                    fresh--;
+                    q.offer(new int[]{nr, nc});
+                }
+            }
+        }
+        return (fresh == 0) ? maxTime : -1;
+    }
+}</pre>
+  </div>
+
+  <!-- MULTI-SOURCE BFS MCQ DRILL (7 Qs) -->
+  <div class="mcq-wrap">
+    <h3>Special Cases &amp; Multi-Source BFS Drill (7 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Multi-BFS · Q1 · Complexity</span><span>Core Advantage</span></div>
+        <p class="q">An <code>N × M</code> grid has <code>k</code> starting sources. What is the time complexity of Multi-Source BFS vs. running separate BFS from each source?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(k · N · M)</code> vs. <code>O(N · M)</code></button>
+          <button data-i="1">B. <code>O(N · M)</code> vs. <code>O(k · N · M)</code> — Multi-Source visits every cell at most once regardless of <code>k</code>.</button>
+          <button data-i="2">C. <code>O((N · M)²)</code> for both.</button>
+          <button data-i="3">D. <code>O(k log(N · M))</code> vs. <code>O(N + M)</code>.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Pushing all <code>k</code> sources at time 0 still enqueues each cell at most once, keeping total time strictly <code>O(V + E) = O(N · M)</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Multi-BFS · Q2 · Code-Line Trap</span><span>Rotten Oranges</span></div>
+        <p class="q">In Rotten Oranges, why do we track <code>freshCount</code> and return <code>(freshCount == 0) ? maxTime : -1</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. To stop the BFS loop early.</button>
+          <button data-i="1">B. Because <code>maxTime</code> is always negative.</button>
+          <button data-i="2">C. A fresh orange walled off by empty cells (<code>0</code>) is never reached by BFS; checking <code>freshCount == 0</code> detects that impossibility and returns <code>-1</code>.</button>
+          <button data-i="3">D. To count the number of rotten sources.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> BFS only visits cells reachable from rotten sources. If any fresh orange is isolated by empty cells, <code>freshCount</code> stays positive after the queue empties.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Multi-BFS · Q3 · Code-Line Condition</span><span>Grid Guard</span></div>
+        <p class="q">In <code>if (nr &gt;= 0 &amp;&amp; nr &lt; N &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; M &amp;&amp; grid[nr][nc] == 1 &amp;&amp; dist[nr][nc] == -1)</code>, what happens if you check <code>grid[nr][nc] == 1</code> <b>before</b> bounds checking?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Out-of-bounds array access / crash when <code>nr</code> or <code>nc</code> is <code>-1</code>, <code>N</code>, or <code>M</code>.</button>
+          <button data-i="1">B. Faster execution with identical results.</button>
+          <button data-i="2">C. It skips diagonal neighbours.</button>
+          <button data-i="3">D. Nothing; C/C++/Java automatically wrap negative indices.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Short-circuit <code>&amp;&amp;</code> only protects <code>grid[nr][nc]</code> when bounds checks come FIRST. (In Python, negative index <code>-1</code> would silently wrap to the last row — an even trickier bug!)</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Special Cases · Q4 · Directed Cycle</span><span>3-Colour DFS</span></div>
+        <p class="q">In a directed graph <code>0 → 1, 0 → 2, 2 → 1</code>, DFS visits <code>0 → 1</code> (finishes <code>1</code> = Black), then goes <code>0 → 2</code> and sees edge <code>2 → 1</code>. Is this a cycle?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Yes, because vertex <code>1</code> is already visited.</button>
+          <button data-i="1">B. Yes, because <code>0–1–2</code> forms a triangle.</button>
+          <button data-i="2">C. Cannot be determined without edge weights.</button>
+          <button data-i="3">D. No — vertex <code>1</code> is Black (finished, NOT on the current recursion stack), so <code>2 → 1</code> is a cross edge, not a back edge.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Directed cycles exist ONLY when an edge points to a Grey vertex currently on the active recursion stack.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Multi-BFS · Q5 · Dry-Run</span><span>Distance Guarantee</span></div>
+        <p class="q">On a 3×3 grid with sources at <code>(0,0)</code> and <code>(2,2)</code> (no obstacles), what is the distance computed for the center cell <code>(1,1)</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. 1</button>
+          <button data-i="1">B. 2 (2 orthogonal steps from either corner)</button>
+          <button data-i="2">C. 4</button>
+          <button data-i="3">D. 0</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> 4-directional movement gives Manhattan distance <code>|1-0| + |1-0| = 2</code> from <code>(0,0)</code> (and <code>|2-1| + |2-1| = 2</code> from <code>(2,2)</code>).</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Multi-BFS · Q6 · Code-Line Role</span><span>Visited Guard</span></div>
+        <p class="q">In the Rotten Oranges code, which array doubles as the <code>visited</code> marker so no fresh orange is enqueued twice?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>dr[]</code></button>
+          <button data-i="1">B. <code>freshCount</code></button>
+          <button data-i="2">C. <code>dist[nr][nc] == -1</code> (unvisited iff distance is still <code>-1</code>)</button>
+          <button data-i="3">D. <code>maxTime</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Initializing <code>dist</code> to <code>-1</code> lets <code>dist[nr][nc] == -1</code> act cleanly as the unvisited check without needing a separate boolean matrix.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Multi-BFS · Q7 · Pre-Seeding Checkpoint</span><span>Core Mechanism</span></div>
+        <p class="q">Suppose the initial grid has 3 rotten oranges. Why do we insert ALL three rotten oranges into <code>q</code> at <code>dist = 0</code> <b>before</b> starting <code>while q:</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Because BFS requires at least 3 queue elements to start.</button>
+          <button data-i="1">B. So all sources begin spreading from distance 0 on equal footing, letting FIFO expand from whichever source is nearest first.</button>
+          <button data-i="2">C. Because the queue cannot accept new elements once <code>while q:</code> starts.</button>
+          <button data-i="3">D. So each rotten orange finishes exploring the whole grid before the next one starts.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> All sources start at distance 0; FIFO ordering then processes cells in globally increasing distance regardless of which source reached them.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 5: TOPOLOGICAL SORTING ============ -->
+<section id="s5">
+  <div class="sec-head">
+    <div>
+      <div class="num">05 · Dependency Ordering in DAGs</div>
+      <h2>Topological Sorting (DFS &amp; Kahn's Algorithm)</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('topo')">▶ Load Topological Sort in 3D Lab</button>
+  </div>
+
+  <p><b>Core Intuition (From Zero):</b> Imagine building an app: <i>Install → Configure → Code → Test → Build</i>. You cannot test before writing code. Arrows represent <b>prerequisites</b> (<code>u → v</code> means <code>u</code> must finish before <code>v</code>). A <b>topological sort</b> of a <b>Directed Acyclic Graph (DAG)</b> is a linear ordering where every <code>u</code> appears before <code>v</code>. A cycle (<code>A → B → C → A</code>) is a circular deadlock — nobody can start, so <b>Topological Sort exists ONLY for DAGs</b>.</p>
+
+  <div class="tip"><b>Key Term — Indegree vs. Outdegree:</b> <b>Indegree(v)</b> = number of incoming arrows pointing <i>into</i> <code>v</code> (pending prerequisites). <b>Outdegree(u)</b> = outgoing arrows leaving <code>u</code>. For <code>A → C, B → C</code>, <code>indegree(C) = 2</code>. Once both <code>A</code> and <code>B</code> finish, <code>indegree(C)</code> drops to <b>0</b> → <b>Indegree 0 = Ready to execute!</b></div>
+
+  <h3>Full 6-Step Kahn's Dry-Run on Notes DAG (<code>5→2, 5→0, 4→0, 4→1, 2→3, 3→1</code>)</h3>
+  <p>Initial in-degrees: <code>0:2, 1:2, 2:1, 3:1, 4:0, 5:0</code> → only <b><code>4</code> and <code>5</code></b> have in-degree 0, so initial queue <code>q = [4, 5]</code>.</p>
+  <table>
+    <tr><th>Step</th><th>Action &amp; Indegree Updates</th><th>Queue</th><th>Output Order</th></tr>
+    <tr><td>1</td><td>Dequeue <code>4</code> (edges <code>4→0, 4→1</code>) → <code>in[0]: 2→1</code>, <code>in[1]: 2→1</code></td><td><code>[5]</code></td><td><code>[4]</code></td></tr>
+    <tr><td>2</td><td>Dequeue <code>5</code> (edges <code>5→2, 5→0</code>) → <code>in[2]: 1→0</code>, <code>in[0]: 1→0</code> → enqueue <code>2, 0</code></td><td><code>[2, 0]</code></td><td><code>[4, 5]</code></td></tr>
+    <tr><td>3</td><td>Dequeue <code>2</code> (edge <code>2→3</code>) → <code>in[3]: 1→0</code> → enqueue <code>3</code></td><td><code>[0, 3]</code></td><td><code>[4, 5, 2]</code></td></tr>
+    <tr><td>4</td><td>Dequeue <code>0</code> (no outgoing edges)</td><td><code>[3]</code></td><td><code>[4, 5, 2, 0]</code></td></tr>
+    <tr><td>5</td><td>Dequeue <code>3</code> (edge <code>3→1</code>) → <code>in[1]: 1→0</code> → enqueue <code>1</code></td><td><code>[1]</code></td><td><code>[4, 5, 2, 0, 3]</code></td></tr>
+    <tr><td>6</td><td>Dequeue <code>1</code> (done) → <code>len(order) == 6 == V</code> (valid DAG!)</td><td><code>[]</code></td><td><b><code>4 → 5 → 2 → 0 → 3 → 1</code></b></td></tr>
+  </table>
+
+  <h3>Line-by-Line Kahn's Algorithm &amp; Cycle Detection Proof</h3>
+  <table class="command-breakdown">
+    <thead><tr><th>Code Line (Python)</th><th>Why the Programmer Wrote It</th></tr></thead>
+    <tbody>
+      <tr><td><code>for u in range(V): for v in adj[u]: in_deg[v] += 1</code></td><td>Counts incoming edges into <code>v</code> (not <code>u</code>!) because edge goes <code>u → v</code>. Cost: <code>O(V + E)</code>.</td></tr>
+      <tr><td><code>q = deque(u for u in range(V) if in_deg[u] == 0)</code></td><td>Seeds queue with all tasks that have zero prerequisites. Cost: <code>O(V)</code>.</td></tr>
+      <tr><td><code>in_deg[v] -= 1; if in_deg[v] == 0: q.append(v)</code></td><td>Marks prerequisite <code>u</code> done; enqueues <code>v</code> ONLY when ALL its prerequisites reach 0.</td></tr>
+      <tr><td><code>return order if len(order) == V else []</code></td><td><b>Free cycle check:</b> on cycle <code>0→1→2→0</code>, all in-degrees stay 1, so <code>q</code> empties before all <code>V</code> vertices are processed (<code>len(order) != V</code>).</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Method 1 (DFS Finish-Order) vs. Method 2 (Kahn's BFS + In-Degree)</h3>
+  <table>
+    <tr><th>Aspect</th><th>DFS-Based Topological Sort</th><th>Kahn's Algorithm (BFS-Based)</th></tr>
+    <tr><td><b>Core Idea</b></td><td>Recurse into all descendants; push <code>u</code> onto a stack <b>after</b> all descendants finish. Pop stack for order.</td><td>Compute <code>inDegree[]</code>; enqueue all vertices with <code>inDegree == 0</code>; pop <code>u</code> and decrement neighbours' in-degrees, enqueueing any that hit <code>0</code>.</td></tr>
+    <tr><td><b>Data Structure</b></td><td>Recursion + Stack</td><td>Queue + <code>inDegree[]</code> array</td></tr>
+    <tr><td><b>Time / Space</b></td><td><code>O(V + E)</code> / <code>O(V)</code></td><td><code>O(V + E)</code> / <code>O(V)</code></td></tr>
+    <tr><td><b>Cycle Detection</b></td><td>Needs extra 3-colour / recursion-stack check</td><td><b>Built-in for free:</b> if <code>output.length != V</code>, graph has a cycle!</td></tr>
+  </table>
+
+  <div class="tip"><b>Non-Uniqueness &amp; Exam-Ready Definition:</b> Topological sorting is a linear ordering of a DAG's vertices where every edge <code>u → v</code> places <code>u</code> before <code>v</code>. Whenever multiple vertices have in-degree 0 simultaneously, more than one valid order exists (e.g., <code>5→4→2→3→1→0</code> and <code>4→5→2→0→3→1</code>).</div>
+
+  <h3>Readable Exam Code — Topological Sort (Both DFS &amp; Kahn's)</h3>
+  <div class="code-box" data-code-group="topo">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;stdbool.h&gt;
+#define V 6
+
+int adj[V][V + 1];  // directed edges: u -&gt; v
+
+void addEdge(int u, int v) {
+    adj[u][++adj[u][0]] = v;
+}
+
+/* --- Method 1: DFS Finish-Order --- */
+void dfsUtil(int u, bool visited[V], int stack[V], int *top) {
+    visited[u] = true;
+    for (int i = 1; i &lt;= adj[u][0]; i++) {
+        int v = adj[u][i];
+        if (!visited[v]) dfsUtil(v, visited, stack, top);
+    }
+    stack[(*top)++] = u;   // CRITICAL: push AFTER all descendants finish
+}
+
+void topoSortDFS() {
+    bool visited[V] = { false };
+    int stack[V], top = 0;
+    for (int u = 0; u &lt; V; u++)
+        if (!visited[u]) dfsUtil(u, visited, stack, &amp;top);
+
+    printf("Topo (DFS): ");
+    for (int i = top - 1; i &gt;= 0; i--) printf("%d ", stack[i]);
+    printf("\n");
+}
+
+/* --- Method 2: Kahn's Algorithm (BFS + In-Degree) --- */
+void topoSortKahn() {
+    int inDegree[V] = {0};
+    for (int u = 0; u &lt; V; u++)
+        for (int i = 1; i &lt;= adj[u][0]; i++)
+            inDegree[adj[u][i]]++;
+
+    int queue[V], front = 0, rear = 0;
+    for (int u = 0; u &lt; V; u++)
+        if (inDegree[u] == 0) queue[rear++] = u;
+
+    int order[V], count = 0;
+    while (front &lt; rear) {
+        int u = queue[front++];
+        order[count++] = u;
+        for (int i = 1; i &lt;= adj[u][0]; i++) {
+            int v = adj[u][i];
+            if (--inDegree[v] == 0) queue[rear++] = v;
+        }
+    }
+    if (count != V) { printf("Cycle detected — no topo order\n"); return; }
+    printf("Topo (Kahn): ");
+    for (int i = 0; i &lt; count; i++) printf("%d ", order[i]);
+    printf("\n");
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+#include &lt;queue&gt;
+#include &lt;stack&gt;
+using namespace std;
+
+// Method 1: DFS Finish-Order
+void dfsTopoUtil(int u, const vector&lt;vector&lt;int&gt;&gt;&amp; adj,
+                 vector&lt;bool&gt;&amp; vis, stack&lt;int&gt;&amp; st) {
+    vis[u] = true;
+    for (int v : adj[u])
+        if (!vis[v]) dfsTopoUtil(v, adj, vis, st);
+    st.push(u);   // push AFTER all descendants finish
+}
+
+// Method 2: Kahn's Algorithm (returns empty vector if cycle exists)
+vector&lt;int&gt; topoSortKahn(int V, const vector&lt;vector&lt;int&gt;&gt;&amp; adj) {
+    vector&lt;int&gt; inDeg(V, 0);
+    for (int u = 0; u &lt; V; u++)
+        for (int v : adj[u]) inDeg[v]++;
+
+    queue&lt;int&gt; q;
+    for (int u = 0; u &lt; V; u++)
+        if (inDeg[u] == 0) q.push(u);
+
+    vector&lt;int&gt; order;
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        order.push_back(u);
+        for (int v : adj[u]) {
+            if (--inDeg[v] == 0) q.push(v);
+        }
+    }
+    return ((int)order.size() == V) ? order : vector&lt;int&gt;{};
+}</pre>
+<pre class="code-pane" data-lang="py">from collections import deque
+
+# Method 1: DFS Finish-Order
+def topo_sort_dfs(adj):
+    V = len(adj)
+    visited = [False] * V
+    stack = []
+
+    def dfs(u):
+        visited[u] = True
+        for v in adj[u]:
+            if not visited[v]:
+                dfs(v)
+        stack.append(u)         # push AFTER all descendants finish
+
+    for u in range(V):
+        if not visited[u]:
+            dfs(u)
+    return stack[::-1]          # pop stack = reverse finish order
+
+# Method 2: Kahn's Algorithm (BFS + In-Degree)
+def topo_sort_kahn(adj):
+    V = len(adj)
+    in_deg = [0] * V
+    for u in range(V):
+        for v in adj[u]:
+            in_deg[v] += 1
+
+    q = deque(u for u in range(V) if in_deg[u] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in adj[u]:
+            in_deg[v] -= 1
+            if in_deg[v] == 0:
+                q.append(v)
+
+    return order if len(order) == V else []   # empty = cycle detected</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class TopoSort {
+    // Method 2: Kahn's Algorithm (BFS + In-Degree, detects cycles)
+    public static List&lt;Integer&gt; topoKahn(int V, List&lt;List&lt;Integer&gt;&gt; adj) {
+        int[] inDeg = new int[V];
+        for (int u = 0; u &lt; V; u++)
+            for (int v : adj.get(u)) inDeg[v]++;
+
+        Queue&lt;Integer&gt; q = new ArrayDeque&lt;&gt;();
+        for (int u = 0; u &lt; V; u++)
+            if (inDeg[u] == 0) q.offer(u);
+
+        List&lt;Integer&gt; order = new ArrayList&lt;&gt;();
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            order.add(u);
+            for (int v : adj.get(u)) {
+                if (--inDeg[v] == 0) q.offer(v);
+            }
+        }
+        return (order.size() == V) ? order : Collections.emptyList();
+    }
+}</pre>
+  </div>
+
+  <!-- TOPO SORT MCQ DRILL (7 Qs) -->
+  <div class="mcq-wrap">
+    <h3>Topological Sort Practice Drill (7 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Topo Sort · Q1 · Code-Line Trap</span><span>DFS Finish Order</span></div>
+        <p class="q">In DFS-based Topological Sort, what breaks if you move <code>stack.push(u)</code> to the <b>top</b> of <code>dfsUtil(u)</code> (before the neighbour loop)?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Nothing — it still produces a valid topological order.</button>
+          <button data-i="1">B. It outputs reverse pre-order instead of reverse post-order, placing dependent vertices <code>v</code> before prerequisites <code>u</code>.</button>
+          <button data-i="2">C. It detects cycles automatically.</button>
+          <button data-i="3">D. It causes infinite recursion.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Pushing <code>u</code> AFTER its descendants finish guarantees every reachable <code>v</code> sits below <code>u</code> in the stack, so popping places <code>u</code> before <code>v</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Topo Sort · Q2 · Cycle Detection</span><span>Kahn's Algorithm</span></div>
+        <p class="q">How does Kahn's Algorithm detect that a directed graph contains a cycle?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. A vertex's in-degree becomes negative.</button>
+          <button data-i="1">B. The queue overflows.</button>
+          <button data-i="2">C. When the queue empties, fewer than <code>V</code> vertices were output (<code>count != V</code>), because vertices on a cycle never drop to in-degree 0.</button>
+          <button data-i="3">D. All vertices start with in-degree 0.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Every vertex in a directed cycle waits on another vertex in the cycle, so its in-degree never reaches 0 and it is never enqueued.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Topo Sort · Q3 · Precondition</span><span>Graph Class</span></div>
+        <p class="q">For which class of graphs is a valid topological sort guaranteed to exist?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Directed Acyclic Graphs (DAGs) only.</button>
+          <button data-i="1">B. Any connected undirected graph.</button>
+          <button data-i="2">C. Any directed graph, including cyclic ones.</button>
+          <button data-i="3">D. Only complete graphs.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Topological ordering requires directed dependencies and zero cycles — i.e., a DAG.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Topo Sort · Q4 · Dry-Run</span><span>In-Degree Seed</span></div>
+        <p class="q">For the notes DAG <code>5→2, 5→0, 4→0, 4→1, 2→3, 3→1</code>, which vertices are enqueued FIRST in Kahn's Algorithm?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>0</code> and <code>1</code></button>
+          <button data-i="1">B. <code>2</code> and <code>3</code></button>
+          <button data-i="2">C. <code>0</code> only</button>
+          <button data-i="3">D. <code>4</code> and <code>5</code> (the only vertices with <code>inDegree == 0</code>)</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Incoming edges go into <code>0, 1, 2, 3</code>; vertices <code>4</code> and <code>5</code> have zero incoming edges, so both start in the queue.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Topo Sort · Q5 · Code-Line Trap</span><span>Kahn's Decrement</span></div>
+        <p class="q">In Kahn's loop, why is <code>if (--inDegree[v] == 0) queue.enqueue(v);</code> used instead of enqueueing <code>v</code> whenever <code>u → v</code> is visited?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. To sort neighbours alphabetically.</button>
+          <button data-i="1">B. Because <code>v</code> may have multiple prerequisites; it is only ready once ALL incoming edges (prerequisites) have been satisfied.</button>
+          <button data-i="2">C. To prevent integer overflow.</button>
+          <button data-i="3">D. Because BFS requires in-degree to be negative.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> If <code>0</code> depends on both <code>4</code> and <code>5</code> (<code>inDegree[0] = 2</code>), finishing <code>4</code> drops it to <code>1</code> (not ready yet); finishing <code>5</code> drops it to <code>0</code> (now ready!).</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Topo Sort · Q6 · Complexity</span><span>Both Methods</span></div>
+        <p class="q">What is the time complexity of both DFS-based Topological Sort and Kahn's Algorithm using an adjacency list?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(V²)</code></button>
+          <button data-i="1">B. <code>O(E log V)</code></button>
+          <button data-i="2">C. <code>O(V + E)</code></button>
+          <button data-i="3">D. <code>O(V · E)</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Every vertex is visited/enqueued once and every directed edge is traversed once → linear <code>O(V + E)</code> time and <code>O(V)</code> auxiliary space.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Topo Sort · Q7 · Indegree Checkpoint</span><span>Kahn's Rule</span></div>
+        <p class="q">Vertex <code>A</code> has three incoming edges: <code>B → A, C → A, D → A</code> (<code>indegree[A] = 3</code>). Kahn's Algorithm processes <code>B</code>, then <code>C</code>. What is <code>indegree[A]</code> now, and should <code>A</code> enter the queue?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Indegree = 1; No, because <code>D</code> is still a pending prerequisite.</button>
+          <button data-i="1">B. Indegree = 0; Yes, because two prerequisites are complete.</button>
+          <button data-i="2">C. Indegree = 3; No, indegree never changes.</button>
+          <button data-i="3">D. Indegree = 2; Yes, any decrease allows enqueueing.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Processing <code>B</code> and <code>C</code> decrements <code>indegree[A]</code> from 3 → 2 → 1. <code>A</code> cannot enter the queue until <code>D</code> also finishes and drops <code>indegree[A]</code> to <b>0</b>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 6: DIJKSTRA ============ -->
+<section id="s6">
+  <div class="sec-head">
+    <div>
+      <div class="num">06 · Weighted Shortest Path (Non-Negative)</div>
+      <h2>Dijkstra's Algorithm</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('dij')">▶ Load Dijkstra in 3D Lab</button>
+  </div>
+
+  <p><b>Core Intuition:</b> Dijkstra generalizes BFS to <b>weighted graphs with non-negative edge weights</b>. Instead of a plain FIFO queue, it always locks in (finalizes) the unvisited vertex with the <b>smallest tentative distance</b>, then <b>relaxes</b> all of its outgoing edges:</p>
+  <div class="tip"><b>Relaxation Rule:</b> <code>if dist[u] + weight(u, v) &lt; dist[v] → dist[v] = dist[u] + weight(u, v)</code>.<br>
+  <b>Why negative weights break Dijkstra:</b> Once vertex <code>u</code> is finalized, Dijkstra assumes no future detour can ever beat <code>dist[u]</code> (since remaining weights are ≥ 0). A negative edge later in the graph can violate that guarantee, and Dijkstra never revisits finalized vertices.</div>
+
+  <ul>
+    <li><b>Complexity:</b> <code>O(V²)</code> with array selection + adjacency matrix (great for dense/small graphs) · <code>O((V + E) log V)</code> with a min-heap (priority queue) + adjacency list (great for sparse graphs).</li>
+  </ul>
+
+  <h3>Readable Exam Code — Dijkstra (C Array + C++/Python/Java Min-Heap)</h3>
+  <div class="code-box" data-code-group="dij">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;limits.h&gt;
+#include &lt;stdbool.h&gt;
+#define V 5
+#define INF INT_MAX
+
+int graph[V][V] = {
+    {0, 4, 0, 0, 0},
+    {4, 0, 8, 0, 0},
+    {0, 8, 0, 7, 0},
+    {0, 0, 7, 0, 9},
+    {0, 0, 0, 9, 0}
+}; // 0 means no direct edge
+
+int minDistanceVertex(int dist[V], bool visited[V]) {
+    int min = INF, minIndex = -1;
+    for (int v = 0; v &lt; V; v++) {
+        if (!visited[v] &amp;&amp; dist[v] &lt;= min) {
+            min = dist[v];
+            minIndex = v;
+        }
+    }
+    return minIndex;
+}
+
+void dijkstra(int src) {
+    int dist[V];
+    bool visited[V] = { false };
+    for (int i = 0; i &lt; V; i++) dist[i] = INF;
+    dist[src] = 0;
+
+    for (int count = 0; count &lt; V - 1; count++) {
+        int u = minDistanceVertex(dist, visited);
+        if (u == -1) break;          // remaining vertices unreachable
+        visited[u] = true;
+
+        for (int v = 0; v &lt; V; v++) {
+            // Check dist[u] != INF before adding to avoid INT_MAX overflow!
+            if (!visited[v] &amp;&amp; graph[u][v] != 0 &amp;&amp;
+                dist[u] != INF &amp;&amp; dist[u] + graph[u][v] &lt; dist[v]) {
+                dist[v] = dist[u] + graph[u][v];
+            }
+        }
+    }
+    for (int i = 0; i &lt; V; i++)
+        printf("Vertex %d -&gt; dist = %d\n", i, dist[i]);
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+#include &lt;queue&gt;
+#include &lt;climits&gt;
+using namespace std;
+
+// adj[u] stores pairs of {neighbour, weight}
+vector&lt;int&gt; dijkstra(int V, const vector&lt;vector&lt;pair&lt;int,int&gt;&gt;&gt;&amp; adj, int src) {
+    vector&lt;int&gt; dist(V, INT_MAX);
+    // Min-heap storing {distance, vertex}
+    priority_queue&lt;pair&lt;int,int&gt;, vector&lt;pair&lt;int,int&gt;&gt;, greater&lt;&gt;&gt; pq;
+
+    dist[src] = 0;
+    pq.push({0, src});
+
+    while (!pq.empty()) {
+        auto [d, u] = pq.top(); pq.pop();
+        if (d &gt; dist[u]) continue;   // skip outdated heap entry
+
+        for (auto [v, w] : adj[u]) {
+            if (dist[u] + w &lt; dist[v]) {
+                dist[v] = dist[u] + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+    return dist;
+}</pre>
+<pre class="code-pane" data-lang="py">import heapq
+
+def dijkstra(adj, src):
+    # adj[u] = list of (neighbour, weight)
+    INF = float('inf')
+    dist = [INF] * len(adj)
+    dist[src] = 0
+    pq = [(0, src)]                 # min-heap of (distance, vertex)
+
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d &gt; dist[u]:             # stale entry check
+            continue
+
+        for v, w in adj[u]:
+            if dist[u] + w &lt; dist[v]:
+                dist[v] = dist[u] + w
+                heapq.heappush(pq, (dist[v], v))
+    return dist</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class DijkstraAlgo {
+    // adj.get(u) contains int[]{neighbour, weight}
+    public static int[] dijkstra(int V, List&lt;List&lt;int[]&gt;&gt; adj, int src) {
+        int[] dist = new int[V];
+        Arrays.fill(dist, Integer.MAX_VALUE);
+        dist[src] = 0;
+
+        PriorityQueue&lt;int[]&gt; pq = new PriorityQueue&lt;&gt;(Comparator.comparingInt(a -&gt; a[0]));
+        pq.offer(new int[]{0, src});
+
+        while (!pq.isEmpty()) {
+            int[] cur = pq.poll();
+            int d = cur[0], u = cur[1];
+            if (d &gt; dist[u]) continue;  // skip stale entry
+
+            for (int[] edge : adj.get(u)) {
+                int v = edge[0], w = edge[1];
+                if (dist[u] + w &lt; dist[v]) {
+                    dist[v] = dist[u] + w;
+                    pq.offer(new int[]{dist[v], v});
+                }
+            }
+        }
+        return dist;
+    }
+}</pre>
+  </div>
+
+  <!-- DIJKSTRA MCQ DRILL (4 Qs) -->
+  <div class="mcq-wrap">
+    <h3>Dijkstra Practice Drill (4 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Dijkstra · Q1 · Limitation</span><span>Core Trap</span></div>
+        <p class="q">Why can Dijkstra's algorithm return the wrong shortest distance when a graph has negative edge weights?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Priority queues cannot store negative numbers.</button>
+          <button data-i="1">B. It always enters an infinite loop on any negative edge.</button>
+          <button data-i="2">C. Once a vertex is marked finalized, Dijkstra assumes no longer-hop path can ever become cheaper — which fails if a later negative edge lowers the total cost.</button>
+          <button data-i="3">D. Adjacency lists cannot represent negative weights.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Dijkstra's greedy proof requires non-negative weights so every future extension can only increase (or maintain) path cost.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Dijkstra · Q2 · Code-Line Role</span><span>Min-Heap</span></div>
+        <p class="q">In heap-based Dijkstra (C++/Python/Java), what does the line <code>if (d &gt; dist[u]) continue;</code> accomplish?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Prevents visiting the source vertex.</button>
+          <button data-i="1">B. Skips outdated duplicate <code>(distance, vertex)</code> entries left in the priority queue after a shorter path to <code>u</code> was already popped.</button>
+          <button data-i="2">C. Detects negative-weight cycles.</button>
+          <button data-i="3">D. Converts Dijkstra into Prim's MST.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Standard library heaps lack decrease-key, so we push a newer smaller pair and discard older larger pairs when they pop.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Dijkstra · Q3 · Code-Line Safety</span><span>C Overflow Trap</span></div>
+        <p class="q">In the C implementation where <code>INF = INT_MAX</code>, why must we check <code>dist[u] != INF</code> before evaluating <code>dist[u] + graph[u][v] &lt; dist[v]</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Adding a positive edge weight to <code>INT_MAX</code> causes signed integer overflow (wraps to a huge negative number), corrupting the comparison.</button>
+          <button data-i="1">B. Because <code>INF</code> equals 0 in C.</button>
+          <button data-i="2">C. To skip self-loops.</button>
+          <button data-i="3">D. It is purely cosmetic and never affects correctness.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> In C/C++/Java, <code>INT_MAX + w</code> overflows into a negative integer, which would falsely satisfy <code>&lt; dist[v]</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Dijkstra · Q4 · Complexity</span><span>Data Structure</span></div>
+        <p class="q">What is the time complexity of Dijkstra using (i) an array + adjacency matrix vs. (ii) a binary min-heap + adjacency list?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(V + E)</code> vs. <code>O(V³)</code></button>
+          <button data-i="1">B. <code>O(V · E)</code> vs. <code>O(V²)</code></button>
+          <button data-i="2">C. <code>O(E log E)</code> vs. <code>O(V)</code></button>
+          <button data-i="3">D. <code>O(V²)</code> vs. <code>O((V + E) log V)</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Linear scan for min vertex takes <code>O(V²)</code>; binary min-heap with adjacency list takes <code>O((V + E) log V)</code>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 7: BELLMAN-FORD ============ -->
+<section id="s7">
+  <div class="sec-head">
+    <div>
+      <div class="num">07 · Negative Weights &amp; Cycle Detection</div>
+      <h2>Bellman–Ford Algorithm</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('bf')">▶ Load Bellman–Ford in 3D Lab</button>
+  </div>
+
+  <p><b>Core Intuition:</b> Instead of greedily locking vertices, Bellman–Ford relaxes <b>every edge <code>E</code></b> across <b><code>V - 1</code> full rounds</b>. Because the longest possible simple shortest path in a graph of <code>V</code> vertices contains at most <code>V - 1</code> edges, after round <code>k</code> every shortest path using ≤ <code>k</code> edges is guaranteed exact. Then one bonus <b><code>V</code>-th round</b> checks every edge: if <b>any</b> distance still improves, a <b>negative-weight cycle</b> exists!</p>
+
+  <ul>
+    <li><b>Complexity:</b> <code>O(V × E)</code> time, <code>O(V)</code> space. Slower than Dijkstra, but strictly more general (handles negative weights + detects negative cycles).</li>
+  </ul>
+
+  <h3>Readable Exam Code — Bellman–Ford (All 4 Languages)</h3>
+  <div class="code-box" data-code-group="bf">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;limits.h&gt;
+#define V 5
+#define E 8
+#define INF INT_MAX
+
+typedef struct { int u, v, w; } Edge;
+
+Edge edges[E] = {
+    {0, 1, -1}, {0, 2, 4}, {1, 2, 3}, {1, 3, 2},
+    {1, 4, 2}, {3, 2, 5}, {3, 1, 1}, {4, 3, -3}
+};
+
+void bellmanFord(int src) {
+    int dist[V];
+    for (int i = 0; i &lt; V; i++) dist[i] = INF;
+    dist[src] = 0;
+
+    // Step 1: Relax all E edges (V - 1) times
+    for (int i = 1; i &lt;= V - 1; i++) {
+        for (int j = 0; j &lt; E; j++) {
+            int u = edges[j].u, v = edges[j].v, w = edges[j].w;
+            if (dist[u] != INF &amp;&amp; dist[u] + w &lt; dist[v])
+                dist[v] = dist[u] + w;
+        }
+    }
+
+    // Step 2: V-th pass — any further relaxation proves a negative cycle
+    for (int j = 0; j &lt; E; j++) {
+        int u = edges[j].u, v = edges[j].v, w = edges[j].w;
+        if (dist[u] != INF &amp;&amp; dist[u] + w &lt; dist[v]) {
+            printf("Graph contains a negative weight cycle\n");
+            return;
+        }
+    }
+
+    for (int i = 0; i &lt; V; i++)
+        printf("Vertex %d -&gt; dist = %d\n", i, dist[i]);
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+#include &lt;tuple&gt;
+#include &lt;climits&gt;
+using namespace std;
+
+// edges: list of {u, v, weight}; returns empty vector on negative cycle
+vector&lt;int&gt; bellmanFord(int V, const vector&lt;tuple&lt;int,int,int&gt;&gt;&amp; edges, int src) {
+    vector&lt;int&gt; dist(V, INT_MAX);
+    dist[src] = 0;
+
+    for (int i = 0; i &lt; V - 1; i++) {
+        for (auto [u, v, w] : edges) {
+            if (dist[u] != INT_MAX &amp;&amp; dist[u] + w &lt; dist[v])
+                dist[v] = dist[u] + w;
+        }
+    }
+
+    // Negative cycle check (V-th pass)
+    for (auto [u, v, w] : edges) {
+        if (dist[u] != INT_MAX &amp;&amp; dist[u] + w &lt; dist[v])
+            return {};   // negative weight cycle reachable from src
+    }
+    return dist;
+}</pre>
+<pre class="code-pane" data-lang="py">def bellman_ford(V, edges, src):
+    # edges: list of (u, v, w)
+    INF = float('inf')
+    dist = [INF] * V
+    dist[src] = 0
+
+    # Relax all edges (V - 1) times
+    for _ in range(V - 1):
+        for u, v, w in edges:
+            if dist[u] != INF and dist[u] + w &lt; dist[v]:
+                dist[v] = dist[u] + w
+
+    # V-th pass: check for negative-weight cycles
+    for u, v, w in edges:
+        if dist[u] != INF and dist[u] + w &lt; dist[v]:
+            return None   # negative weight cycle detected
+
+    return dist</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class BellmanFordAlgo {
+    public static int[] bellmanFord(int V, int[][] edges, int src) {
+        int[] dist = new int[V];
+        Arrays.fill(dist, Integer.MAX_VALUE);
+        dist[src] = 0;
+
+        for (int i = 0; i &lt; V - 1; i++) {
+            for (int[] e : edges) {
+                int u = e[0], v = e[1], w = e[2];
+                if (dist[u] != Integer.MAX_VALUE &amp;&amp; dist[u] + w &lt; dist[v])
+                    dist[v] = dist[u] + w;
+            }
+        }
+        for (int[] e : edges) {
+            int u = e[0], v = e[1], w = e[2];
+            if (dist[u] != Integer.MAX_VALUE &amp;&amp; dist[u] + w &lt; dist[v])
+                return null;   // negative cycle detected
+        }
+        return dist;
+    }
+}</pre>
+  </div>
+
+  <!-- BELLMAN-FORD MCQ DRILL (4 Qs) -->
+  <div class="mcq-wrap">
+    <h3>Bellman–Ford Practice Drill (4 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Bellman–Ford · Q1 · Core Proof</span><span>V-1 Rounds</span></div>
+        <p class="q">Why does Bellman–Ford relax every edge exactly <code>V - 1</code> times in the main loop?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Because there are always <code>V - 1</code> edges in every graph.</button>
+          <button data-i="1">B. Because a simple path (no repeated vertices) between any two vertices has at most <code>V - 1</code> edges.</button>
+          <button data-i="2">C. To guarantee <code>O(V log V)</code> time.</button>
+          <button data-i="3">D. Because the source vertex has <code>V - 1</code> neighbours.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Each round guarantees shortest paths of length +1 more edge are settled; at most <code>V - 1</code> edges can appear in any cycle-free shortest path.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Bellman–Ford · Q2 · Negative Cycle</span><span>V-th Pass</span></div>
+        <p class="q">What does it mean if an edge <code>(u, v, w)</code> still satisfies <code>dist[u] + w &lt; dist[v]</code> during the extra <code>V</code>-th pass?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. The graph is disconnected.</button>
+          <button data-i="1">B. We just found a slightly better simple path.</button>
+          <button data-i="2">C. A negative-weight cycle reachable from <code>src</code> exists (path cost can drop forever).</button>
+          <button data-i="3">D. All edge weights are positive.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> After <code>V - 1</code> rounds all simple paths are final; any further decrease implies a path with ≥ <code>V</code> edges, which by pigeonhole principle repeats a vertex in a negative cycle.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Bellman–Ford · Q3 · Code-Line Trap</span><span>INF Guard</span></div>
+        <p class="q">In Bellman–Ford, what happens if you omit <code>dist[u] != INF</code> and an unreachable vertex <code>u</code> has a negative outgoing edge <code>(u, v, -5)</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>INF + (-5) &lt; INF</code> evaluates true, falsely relaxing unreachable vertices and potentially triggering fake negative-cycle alerts.</button>
+          <button data-i="1">B. Nothing; <code>INF - 5</code> is ignored by the CPU.</button>
+          <button data-i="2">C. It makes Bellman–Ford run in <code>O(V + E)</code>.</button>
+          <button data-i="3">D. It only affects undirected graphs.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> With finite sentinels (like <code>INT_MAX</code> or <code>99999</code>), subtracting 5 from <code>INF</code> produces a smaller number even though <code>u</code> was never reached from <code>src</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Bellman–Ford · Q4 · Complexity</span><span>Time &amp; Space</span></div>
+        <p class="q">What are the time and auxiliary space complexities of Bellman–Ford?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(V + E)</code> time, <code>O(V²)</code> space</button>
+          <button data-i="1">B. <code>O(E log V)</code> time, <code>O(E)</code> space</button>
+          <button data-i="2">C. <code>O(V³)</code> time, <code>O(V²)</code> space</button>
+          <button data-i="3">D. <code>O(V × E)</code> time, <code>O(V)</code> space</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> <code>V - 1</code> passes over <code>E</code> edges = <code>O(V × E)</code> time, storing only the <code>dist[V]</code> array = <code>O(V)</code> space.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 8: FLOYD-WARSHALL & SELECTOR ============ -->
+<section id="s8">
+  <div class="sec-head">
+    <div>
+      <div class="num">08 · All-Pairs Shortest Path (DP)</div>
+      <h2>Floyd–Warshall &amp; Shortest-Path Selector</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('fw')">▶ Load Floyd–Warshall in 3D Lab</button>
+  </div>
+
+  <p><b>Core Intuition:</b> Dynamic Programming over every vertex <code>k = 0..V-1</code> as an allowed <b>intermediate stopover</b>. For every pair <code>(i, j)</code>, ask: <i>"Is going <code>i → k → j</code> shorter than the best path <code>i → j</code> known so far?"</i></p>
+  <div class="warn"><b>Critical Code Rule:</b> Loop <code>k</code> <b>MUST be the outermost loop</b> (<code>for k → for i → for j</code>). Putting <code>k</code> inside breaks DP subproblem ordering! Also use a safe finite sentinel (<code>INF = 99999</code>) or check <code>dist[i][k] != INF &amp;&amp; dist[k][j] != INF</code> so <code>INF + INF</code> never overflows.</div>
+
+  <h3>Choosing the Right Shortest-Path Algorithm</h3>
+  <table>
+    <tr><th>Scenario</th><th>Best Algorithm</th><th>Time</th></tr>
+    <tr><td>Unweighted graph, single source</td><td><b>BFS</b></td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Weighted, <b>non-negative</b> weights, single source</td><td><b>Dijkstra</b></td><td><code>O((V + E) log V)</code> / <code>O(V²)</code></td></tr>
+    <tr><td>Weighted, <b>may have negative weights</b>, single source</td><td><b>Bellman–Ford</b></td><td><code>O(V × E)</code></td></tr>
+    <tr><td>Detecting a negative-weight cycle</td><td><b>Bellman–Ford</b> (or Floyd–Warshall <code>dist[i][i] &lt; 0</code>)</td><td><code>O(V × E)</code> / <code>O(V³)</code></td></tr>
+    <tr><td><b>All-pairs</b> shortest paths (small/dense graph)</td><td><b>Floyd–Warshall</b></td><td><code>O(V³)</code></td></tr>
+  </table>
+
+  <h3>Readable Exam Code — Floyd–Warshall (All 4 Languages)</h3>
+  <div class="code-box" data-code-group="fw">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#define V 4
+#define INF 99999   // finite sentinel prevents overflow in dist[i][k] + dist[k][j]
+
+void floydWarshall(int graph[V][V]) {
+    int dist[V][V];
+    for (int i = 0; i &lt; V; i++)
+        for (int j = 0; j &lt; V; j++)
+            dist[i][j] = graph[i][j];
+
+    // CRITICAL: intermediate vertex k MUST be the outermost loop
+    for (int k = 0; k &lt; V; k++) {
+        for (int i = 0; i &lt; V; i++) {
+            for (int j = 0; j &lt; V; j++) {
+                if (dist[i][k] + dist[k][j] &lt; dist[i][j])
+                    dist[i][j] = dist[i][k] + dist[k][j];
+            }
+        }
+    }
+
+    for (int i = 0; i &lt; V; i++) {
+        for (int j = 0; j &lt; V; j++) {
+            if (dist[i][j] == INF) printf("%7s", "INF");
+            else printf("%7d", dist[i][j]);
+        }
+        printf("\n");
+    }
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+using namespace std;
+
+const int INF = 1e9;
+
+void floydWarshall(vector&lt;vector&lt;int&gt;&gt;&amp; dist) {
+    int V = dist.size();
+    for (int k = 0; k &lt; V; k++) {
+        for (int i = 0; i &lt; V; i++) {
+            for (int j = 0; j &lt; V; j++) {
+                if (dist[i][k] &lt; INF &amp;&amp; dist[k][j] &lt; INF &amp;&amp;
+                    dist[i][k] + dist[k][j] &lt; dist[i][j]) {
+                    dist[i][j] = dist[i][k] + dist[k][j];
+                }
+            }
+        }
+    }
+}</pre>
+<pre class="code-pane" data-lang="py">def floyd_warshall(graph):
+    # graph[i][j] = weight, 0 on diagonal, float('inf') if no edge
+    V = len(graph)
+    dist = [row[:] for row in graph]
+
+    for k in range(V):              # intermediate stopover MUST be outer loop
+        for i in range(V):
+            for j in range(V):
+                if dist[i][k] + dist[k][j] &lt; dist[i][j]:
+                    dist[i][j] = dist[i][k] + dist[k][j]
+    return dist</pre>
+<pre class="code-pane" data-lang="java">public class FloydWarshallAlgo {
+    static final int INF = 99999;
+
+    public static void floydWarshall(int[][] dist) {
+        int V = dist.length;
+        for (int k = 0; k &lt; V; k++) {
+            for (int i = 0; i &lt; V; i++) {
+                for (int j = 0; j &lt; V; j++) {
+                    if (dist[i][k] != INF &amp;&amp; dist[k][j] != INF &amp;&amp;
+                        dist[i][k] + dist[k][j] &lt; dist[i][j]) {
+                        dist[i][j] = dist[i][k] + dist[k][j];
+                    }
+                }
+            }
+        }
+    }
+}</pre>
+  </div>
+
+  <!-- FLOYD-WARSHALL MCQ DRILL (4 Qs) -->
+  <div class="mcq-wrap">
+    <h3>Floyd–Warshall &amp; Selector Drill (4 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Floyd–Warshall · Q1 · Code-Line Trap</span><span>Loop Order</span></div>
+        <p class="q">In Floyd–Warshall's triple loop, which variable MUST be the <b>outermost</b> loop?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>i</code> (source)</button>
+          <button data-i="1">B. <code>j</code> (destination)</button>
+          <button data-i="2">C. <code>k</code> (intermediate vertex) — so all paths using intermediates <code>0..k-1</code> are finalized before testing <code>k</code>.</button>
+          <button data-i="3">D. Any order gives the exact same matrix.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Floyd–Warshall is DP over state <code>dp[k][i][j]</code>; <code>k</code> must advance in the outer loop so subpaths <code>i→k</code> and <code>k→j</code> already contain all earlier intermediates.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Floyd–Warshall · Q2 · Code-Line Safety</span><span>INF Sentinel</span></div>
+        <p class="q">Why did the C notes define <code>#define INF 99999</code> instead of <code>INT_MAX</code> inside Floyd–Warshall?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>INT_MAX</code> cannot be stored in an <code>int</code> matrix.</button>
+          <button data-i="1">B. Because <code>dist[i][k] + dist[k][j]</code> adds two <code>INF</code> values directly; <code>INT_MAX + INT_MAX</code> overflows into a negative number.</button>
+          <button data-i="2">C. To make the runtime <code>O(V²)</code>.</button>
+          <button data-i="3">D. Because C forbids <code>&lt;limits.h&gt;</code> in 2D arrays.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Using a moderate sentinel (or explicitly checking <code>!= INF</code> before adding) prevents signed integer overflow when both legs are unreachable.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Floyd–Warshall · Q3 · Negative Cycle</span><span>Diagonal Check</span></div>
+        <p class="q">After Floyd–Warshall completes, how can you tell if the graph contains a negative-weight cycle?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Any diagonal entry becomes negative: <code>dist[i][i] &lt; 0</code>.</button>
+          <button data-i="1">B. Any off-diagonal entry is <code>INF</code>.</button>
+          <button data-i="2">C. All entries are equal to 0.</button>
+          <button data-i="3">D. Floyd–Warshall cannot detect negative cycles.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Normally <code>dist[i][i] = 0</code>; if a vertex can loop back to itself with total cost <code>&lt; 0</code>, it lies on a negative cycle.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Selector · Q4 · Algorithm Choice</span><span>Exam Classic</span></div>
+        <p class="q">You have a sparse road network (<code>V = 100,000</code>, all positive distances) and need shortest distances from 1 city to all others. Which algorithm should you run?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Floyd–Warshall (<code>O(V³)</code>)</button>
+          <button data-i="1">B. Plain BFS</button>
+          <button data-i="2">C. Bellman–Ford (<code>O(V · E)</code>)</button>
+          <button data-i="3">D. Dijkstra with a min-heap (<code>O((V + E) log V)</code>)</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Single-source + positive weights + large sparse graph = Heap-based Dijkstra. Floyd–Warshall (<code>10¹⁵</code> ops) and Bellman–Ford would time out, and plain BFS ignores weights.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 9: DSU & KRUSKAL ============ -->
+<section id="s9">
+  <div class="sec-head">
+    <div>
+      <div class="num">09 · Set Systems &amp; Edge-Based MST</div>
+      <h2>Disjoint Set Union (DSU) &amp; Kruskal's Algorithm</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('kr')">▶ Load Kruskal &amp; DSU in 3D Lab</button>
+  </div>
+
+  <p><b>Minimum Spanning Tree (MST):</b> For a connected, undirected, weighted graph with <code>V</code> vertices, a spanning tree connects all <code>V</code> vertices using <b>exactly <code>V - 1</code> edges</b> with <b>no cycles</b>. An MST minimizes the total edge weight (used in cable/road/network layout and clustering).</p>
+
+  <h3>Disjoint Set Union (DSU / Union-Find)</h3>
+  <p>Tracks disjoint (non-overlapping) sets with two operations: <code>find(x)</code> (returns set root) and <code>union(x, y)</code> (merges two sets). Two heuristics make DSU virtually constant time — <code>O(α(V))</code> amortized (inverse Ackermann function, ≤ 4 for all practical inputs):</p>
+  <ul>
+    <li><b>Path Compression:</b> During <code>find(x)</code>, set <code>parent[x] = find(parent[x])</code> so every node on the lookup path points directly to the root.</li>
+    <li><b>Union by Rank:</b> Always attach the shallower tree's root under the deeper tree's root; increment rank <b>only when both roots have equal rank</b>.</li>
+  </ul>
+
+  <h3>Kruskal's Algorithm (Edge-Based Greedy + DSU)</h3>
+  <ol>
+    <li>Sort all <code>E</code> edges in ascending order of weight: <code>O(E log E)</code>.</li>
+    <li>Initialize DSU so every vertex is its own set (<code>parent[i] = i, rank[i] = 0</code>).</li>
+    <li>For each edge <code>(u, v, w)</code>: if <code>find(u) != find(v)</code>, call <code>union(u, v)</code>, add <code>w</code> to MST, and increment <code>edgesUsed</code>. Otherwise skip (adding it would create a cycle!).</li>
+    <li>Stop as soon as <code>edgesUsed == V - 1</code>. Overall time: <b><code>O(E log E)</code></b>.</li>
+  </ol>
+
+  <h3>Readable Exam Code — DSU + Kruskal's MST (All 4 Languages)</h3>
+  <div class="code-box" data-code-group="kruskal">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#define V 6
+#define E 9
+
+typedef struct { int u, v, w; } Edge;
+int parent[V], rank_[V];
+
+int find(int x) {
+    if (parent[x] != x)
+        parent[x] = find(parent[x]);   // Path Compression
+    return parent[x];
+}
+
+void unionSets(int x, int y) {
+    int rx = find(x), ry = find(y);
+    if (rx == ry) return;              // already in same set
+    if (rank_[rx] &lt; rank_[ry]) parent[rx] = ry;
+    else if (rank_[rx] &gt; rank_[ry]) parent[ry] = rx;
+    else { parent[ry] = rx; rank_[rx]++; }   // tie: height increases by 1
+}
+
+int compareEdges(const void *a, const void *b) {
+    return ((Edge *)a)-&gt;w - ((Edge *)b)-&gt;w;
+}
+
+void kruskal(Edge edges[E]) {
+    qsort(edges, E, sizeof(Edge), compareEdges);
+    for (int i = 0; i &lt; V; i++) { parent[i] = i; rank_[i] = 0; }
+
+    int mstWeight = 0, edgesUsed = 0;
+    for (int i = 0; i &lt; E &amp;&amp; edgesUsed &lt; V - 1; i++) {
+        int u = edges[i].u, v = edges[i].v, w = edges[i].w;
+        if (find(u) != find(v)) {      // safe: endpoints in different sets
+            unionSets(u, v);
+            mstWeight += w;
+            edgesUsed++;
+            printf("  %d - %d (weight %d)\n", u, v, w);
+        }
+    }
+    printf("Total MST weight: %d\n", mstWeight);
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+#include &lt;algorithm&gt;
+using namespace std;
+
+struct Edge { int u, v, w; };
+
+struct DSU {
+    vector&lt;int&gt; parent, rnk;
+    DSU(int n) : parent(n), rnk(n, 0) {
+        for (int i = 0; i &lt; n; i++) parent[i] = i;
+    }
+    int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]); // path compression
+        return parent[x];
+    }
+    bool unite(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;      // would form a cycle
+        if (rnk[a] &lt; rnk[b]) swap(a, b);
+        parent[b] = a;
+        if (rnk[a] == rnk[b]) rnk[a]++;
+        return true;
+    }
+};
+
+int kruskal(int V, vector&lt;Edge&gt; edges) {
+    sort(edges.begin(), edges.end(), [](const Edge&amp; a, const Edge&amp; b){ return a.w &lt; b.w; });
+    DSU dsu(V);
+    int mstWeight = 0, used = 0;
+    for (const auto&amp; e : edges) {
+        if (dsu.unite(e.u, e.v)) {
+            mstWeight += e.w;
+            if (++used == V - 1) break;
+        }
+    }
+    return mstWeight;
+}</pre>
+<pre class="code-pane" data-lang="py">class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])  # path compression
+        return self.parent[x]
+
+    def union(self, x, y):
+        rx, ry = self.find(x), self.find(y)
+        if rx == ry:
+            return False               # same set -&gt; cycle
+        if self.rank[rx] &lt; self.rank[ry]:
+            rx, ry = ry, rx
+        self.parent[ry] = rx
+        if self.rank[rx] == self.rank[ry]:
+            self.rank[rx] += 1
+        return True
+
+def kruskal(V, edges):
+    # edges: list of (u, v, w)
+    edges.sort(key=lambda e: e[2])
+    dsu = DSU(V)
+    mst_weight, used = 0, 0
+    for u, v, w in edges:
+        if dsu.union(u, v):
+            mst_weight += w
+            used += 1
+            if used == V - 1:
+                break
+    return mst_weight</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class KruskalDSU {
+    static int[] parent, rank;
+
+    static int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);
+        return parent[x];
+    }
+
+    static boolean union(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;
+        if (rank[ra] &lt; rank[rb]) { int t = ra; ra = rb; rb = t; }
+        parent[rb] = ra;
+        if (rank[ra] == rank[rb]) rank[ra]++;
+        return true;
+    }
+
+    public static int kruskal(int V, int[][] edges) {
+        Arrays.sort(edges, Comparator.comparingInt(e -&gt; e[2]));
+        parent = new int[V]; rank = new int[V];
+        for (int i = 0; i &lt; V; i++) parent[i] = i;
+
+        int mstWeight = 0, used = 0;
+        for (int[] e : edges) {
+            if (union(e[0], e[1])) {
+                mstWeight += e[2];
+                if (++used == V - 1) break;
+            }
+        }
+        return mstWeight;
+    }
+}</pre>
+  </div>
+
+  <!-- DSU & KRUSKAL MCQ DRILL (6 Qs) -->
+  <div class="mcq-wrap">
+    <h3>DSU &amp; Kruskal Practice Drill (6 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>MST · Q1 · Property</span><span>Edge Count</span></div>
+        <p class="q">Any Minimum Spanning Tree of a connected undirected graph with <code>V</code> vertices contains exactly how many edges?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>V</code></button>
+          <button data-i="1">B. <code>V - 1</code></button>
+          <button data-i="2">C. <code>E - 1</code></button>
+          <button data-i="3">D. <code>V(V - 1) / 2</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> A tree on <code>V</code> vertices always has exactly <code>V - 1</code> edges; fewer disconnects it, more forces a cycle.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>DSU · Q2 · Code-Line Role</span><span>Path Compression</span></div>
+        <p class="q">What does the single line <code>parent[x] = find(parent[x]);</code> do in DSU?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Merges two different sets together.</button>
+          <button data-i="1">B. Sorts the edges by weight.</button>
+          <button data-i="2">C. Flattens the lookup path by pointing every visited node directly to the root (Path Compression).</button>
+          <button data-i="3">D. Increments the tree rank.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Rewriting <code>parent[x]</code> on the way back up recursion flattens the tree so future <code>find()</code> calls run in nearly <code>O(1)</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>DSU · Q3 · Union by Rank</span><span>Rank Update</span></div>
+        <p class="q">When uniting roots <code>rx</code> and <code>ry</code> using Union by Rank, when does <code>rank[rx]</code> increment by 1?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Only when <code>rank[rx] == rank[ry]</code> (attaching equal-height trees increases height by 1).</button>
+          <button data-i="1">B. On every union call unconditionally.</button>
+          <button data-i="2">C. Only when <code>rank[rx] &lt; rank[ry]</code>.</button>
+          <button data-i="3">D. Never; rank stays 0 forever.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Hanging a strictly shallower tree under a deeper root does not increase the deeper tree's height; only a tie raises height by 1.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Kruskal · Q4 · Cycle Guard</span><span>Code-Line Logic</span></div>
+        <p class="q">In Kruskal's loop, if <code>find(u) == find(v)</code> for candidate edge <code>(u, v, w)</code>, why MUST we reject that edge?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Its weight is negative.</button>
+          <button data-i="1">B. Vertices <code>u</code> and <code>v</code> are disconnected.</button>
+          <button data-i="2">C. It is a directed edge.</button>
+          <button data-i="3">D. <code>u</code> and <code>v</code> are already connected in the same component, so adding <code>(u, v)</code> would create a cycle.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Equal DSU roots mean a path between <code>u</code> and <code>v</code> already exists in the MST; adding another edge closes a cycle.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>DSU · Q5 · Complexity</span><span>Inverse Ackermann</span></div>
+        <p class="q">With both Path Compression and Union by Rank, what is the amortized time complexity per <code>find</code> / <code>union</code> operation?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(V)</code></button>
+          <button data-i="1">B. <code>O(α(V))</code> — inverse Ackermann function, effectively <code>O(1)</code>.</button>
+          <button data-i="2">C. <code>O(V log V)</code></button>
+          <button data-i="3">D. <code>O(E)</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> <code>α(V) ≤ 4</code> for every conceivable input size in the universe, making DSU effectively constant time per operation.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Kruskal · Q6 · Complexity</span><span>Bottleneck</span></div>
+        <p class="q">What dominates the overall time complexity of Kruskal's Algorithm?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Initializing <code>parent[]</code> in <code>O(V)</code>.</button>
+          <button data-i="1">B. DSU union operations in <code>O(V²)</code>.</button>
+          <button data-i="2">C. Sorting all <code>E</code> edges in <code>O(E log E)</code>.</button>
+          <button data-i="3">D. Printing the MST in <code>O(V³)</code>.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Sorting takes <code>O(E log E)</code> while all DSU checks take nearly <code>O(E)</code>, so overall time is <code>O(E log E)</code>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 10: PRIM & KRUSKAL VS PRIM ============ -->
+<section id="s10">
+  <div class="sec-head">
+    <div>
+      <div class="num">10 · Vertex-Based MST</div>
+      <h2>Prim's Algorithm &amp; Kruskal vs. Prim</h2>
+    </div>
+    <button class="lab-btn" onclick="jumpToLab('pr')">▶ Load Prim in 3D Lab</button>
+  </div>
+
+  <p><b>Core Intuition:</b> Prim's algorithm grows a <b>single connected tree</b> starting from any arbitrary vertex. At each step it picks the minimum-weight edge linking a vertex <b>inside</b> the MST to a vertex <b>outside</b> it.</p>
+  <div class="warn"><b>Prim vs. Dijkstra (Most Common Exam Confusion):</b> Both expand a frontier greedily, but <b>Dijkstra</b> relaxes using <b>cumulative distance from source</b> (<code>dist[u] + w &lt; dist[v]</code>), whereas <b>Prim</b> updates <code>key[v]</code> using only the <b>single edge weight</b> (<code>w &lt; key[v]</code>)!</div>
+
+  <h3>Kruskal's vs. Prim's — Head-to-Head</h3>
+  <table>
+    <tr><th>Aspect</th><th>Kruskal's Algorithm</th><th>Prim's Algorithm</th></tr>
+    <tr><td><b>Approach</b></td><td>Edge-based, global greedy pick (merges forest)</td><td>Vertex-based, grows one tree outward</td></tr>
+    <tr><td><b>Data Structure</b></td><td>Sorted Edge List + DSU</td><td>Min-Heap / Priority Queue (or Array)</td></tr>
+    <tr><td><b>Best For</b></td><td><b>Sparse graphs</b> (edge list available)</td><td><b>Dense graphs</b> (adjacency matrix/list)</td></tr>
+    <tr><td><b>Time Complexity</b></td><td><code>O(E log E)</code></td><td><code>O(V²)</code> (array) or <code>O(E log V)</code> (min-heap)</td></tr>
+    <tr><td><b>Start Vertex</b></td><td>None — processes edges globally</td><td>Any starting vertex gives the same total MST weight</td></tr>
+  </table>
+
+  <h3>Readable Exam Code — Prim's MST (C Matrix + C++/Python/Java Min-Heap)</h3>
+  <div class="code-box" data-code-group="prim">
+    <div class="code-bar">
+      <button data-lang="c" class="on">C</button>
+      <button data-lang="cpp">C++ (STL)</button>
+      <button data-lang="py">Python 3</button>
+      <button data-lang="java">Java</button>
+      <button class="cp-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+<pre class="code-pane on" data-lang="c">#include &lt;stdio.h&gt;
+#include &lt;limits.h&gt;
+#include &lt;stdbool.h&gt;
+#define V 5
+#define INF INT_MAX
+
+int graph[V][V] = {
+    {0, 2, 0, 6, 0},
+    {2, 0, 3, 8, 5},
+    {0, 3, 0, 0, 7},
+    {6, 8, 0, 0, 9},
+    {0, 5, 7, 9, 0}
+};
+
+int minKeyVertex(int key[V], bool inMST[V]) {
+    int min = INF, minIndex = -1;
+    for (int v = 0; v &lt; V; v++)
+        if (!inMST[v] &amp;&amp; key[v] &lt; min) { min = key[v]; minIndex = v; }
+    return minIndex;
+}
+
+void primMST() {
+    int parentArr[V], key[V];
+    bool inMST[V] = { false };
+    for (int i = 0; i &lt; V; i++) key[i] = INF;
+    key[0] = 0;
+    parentArr[0] = -1;
+
+    for (int count = 0; count &lt; V - 1; count++) {
+        int u = minKeyVertex(key, inMST);
+        inMST[u] = true;
+
+        for (int v = 0; v &lt; V; v++) {
+            // Single edge weight graph[u][v] &lt; key[v] (NOT cumulative!)
+            if (graph[u][v] &amp;&amp; !inMST[v] &amp;&amp; graph[u][v] &lt; key[v]) {
+                key[v] = graph[u][v];
+                parentArr[v] = u;
+            }
+        }
+    }
+
+    int totalWeight = 0;
+    for (int i = 1; i &lt; V; i++) {
+        printf("%d - %d (weight %d)\n", parentArr[i], i, graph[i][parentArr[i]]);
+        totalWeight += graph[i][parentArr[i]];
+    }
+    printf("Total MST weight: %d\n", totalWeight);
+}</pre>
+<pre class="code-pane" data-lang="cpp">#include &lt;vector&gt;
+#include &lt;queue&gt;
+using namespace std;
+
+// adj[u] stores {neighbour, weight}
+int primMST(int V, const vector&lt;vector&lt;pair&lt;int,int&gt;&gt;&gt;&amp; adj, int start = 0) {
+    vector&lt;bool&gt; inMST(V, false);
+    priority_queue&lt;pair&lt;int,int&gt;, vector&lt;pair&lt;int,int&gt;&gt;, greater&lt;&gt;&gt; pq;
+    pq.push({0, start});           // {edge_weight, vertex}
+
+    int totalWeight = 0;
+    while (!pq.empty()) {
+        auto [w, u] = pq.top(); pq.pop();
+        if (inMST[u]) continue;    // already added via cheaper edge
+        inMST[u] = true;
+        totalWeight += w;
+
+        for (auto [v, ew] : adj[u]) {
+            if (!inMST[v]) pq.push({ew, v});
+        }
+    }
+    return totalWeight;
+}</pre>
+<pre class="code-pane" data-lang="py">import heapq
+
+def prim_mst(adj, start=0):
+    # adj[u] = list of (neighbour, weight)
+    in_mst = [False] * len(adj)
+    pq = [(0, start)]              # min-heap of (edge_weight, vertex)
+    total_weight = 0
+
+    while pq:
+        w, u = heapq.heappop(pq)
+        if in_mst[u]:              # skip if already inside MST
+            continue
+        in_mst[u] = True
+        total_weight += w
+
+        for v, ew in adj[u]:
+            if not in_mst[v]:
+                heapq.heappush(pq, (ew, v))
+    return total_weight</pre>
+<pre class="code-pane" data-lang="java">import java.util.*;
+
+public class PrimMST {
+    public static int prim(int V, List&lt;List&lt;int[]&gt;&gt; adj, int start) {
+        boolean[] inMST = new boolean[V];
+        PriorityQueue&lt;int[]&gt; pq = new PriorityQueue&lt;&gt;(Comparator.comparingInt(a -&gt; a[0]));
+        pq.offer(new int[]{0, start});
+
+        int totalWeight = 0;
+        while (!pq.isEmpty()) {
+            int[] cur = pq.poll();
+            int w = cur[0], u = cur[1];
+            if (inMST[u]) continue;
+            inMST[u] = true;
+            totalWeight += w;
+
+            for (int[] e : adj.get(u)) {
+                if (!inMST[e[0]]) pq.offer(new int[]{e[1], e[0]});
+            }
+        }
+        return totalWeight;
+    }
+}</pre>
+  </div>
+
+  <!-- PRIM MCQ DRILL (6 Qs) -->
+  <div class="mcq-wrap">
+    <h3>Prim &amp; MST Mastery Drill (6 Exam &amp; Code-Line MCQs)</h3>
+    <div class="mcq-grid">
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Prim · Q1 · Prim vs Dijkstra</span><span>Key Formula</span></div>
+        <p class="q">What is the exact code-line difference between Prim's update and Dijkstra's relaxation?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Prim uses a FIFO queue; Dijkstra uses a stack.</button>
+          <button data-i="1">B. Prim compares single edge weight <code>w &lt; key[v]</code>; Dijkstra compares cumulative path cost <code>dist[u] + w &lt; dist[v]</code>.</button>
+          <button data-i="2">C. Prim only works on directed graphs.</button>
+          <button data-i="3">D. There is no difference; both always output the exact same tree.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Prim minimizes total tree cable cost (one bridge at a time); Dijkstra minimizes cumulative distance from one source.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Prim · Q2 · Code-Line Trap</span><span>inMST Guard</span></div>
+        <p class="q">In heap-based Prim (C++/Python/Java), what goes wrong if you delete <code>if (inMST[u]) continue;</code> after popping from the priority queue?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Duplicate edges to vertices already in the MST get added to <code>totalWeight</code>, inflating the MST weight and adding cycles.</button>
+          <button data-i="1">B. It speeds up Prim to <code>O(V)</code>.</button>
+          <button data-i="2">C. It skips the starting vertex.</button>
+          <button data-i="3">D. Nothing; heaps never contain duplicate vertices.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Multiple edges leading to the same vertex <code>u</code> may sit in the heap; skipping already-included vertices prevents double-counting.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Kruskal vs Prim · Q3 · Graph Density</span><span>Selection</span></div>
+        <p class="q">You have a <b>dense</b> graph (<code>E ≈ V²</code>) given as an adjacency matrix. Which MST algorithm runs faster?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Kruskal's (<code>O(V² log V)</code> sorting all edges)</button>
+          <button data-i="1">B. Plain BFS</button>
+          <button data-i="2">C. Array-based Prim's (<code>O(V²)</code> with no sorting or heap log-factor)</button>
+          <button data-i="3">D. Bellman–Ford (<code>O(V³)</code>)</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> On dense graphs (<code>E ≈ V²</code>), array-based Prim's runs in clean <code>O(V²)</code>, beating Kruskal's <code>O(E log E) = O(V² log V)</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="3">
+        <div class="mcq-meta"><span>Prim · Q4 · Start Vertex</span><span>Invariance</span></div>
+        <p class="q">If you run Prim's algorithm starting from vertex <code>4</code> instead of vertex <code>0</code> on a connected undirected graph, how does the <b>total MST weight</b> change?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. It becomes larger.</button>
+          <button data-i="1">B. It becomes smaller.</button>
+          <button data-i="2">C. It only stays equal if all weights are distinct.</button>
+          <button data-i="3">D. It stays <b>identical</b> — every valid MST has the same minimum total weight regardless of start vertex.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: D.</b> Even when tied edge weights allow multiple distinct MSTs, all MSTs share the exact same minimum total weight.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>MST vs SP · Q5 · Conceptual Trap</span><span>GATE Classic</span></div>
+        <p class="q">Is the path between two vertices <code>s</code> and <code>t</code> inside a Minimum Spanning Tree always the shortest weighted path between <code>s</code> and <code>t</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Yes, always.</button>
+          <button data-i="1">B. No — an MST minimizes total tree weight, not pairwise shortest paths (e.g., triangle <code>A-B=3, B-C=3, A-C=5</code> puts <code>A-B, B-C</code> in MST giving <code>A→C = 6</code>, while direct shortest path is <code>5</code>).</button>
+          <button data-i="2">C. Yes, whenever Kruskal's algorithm is used.</button>
+          <button data-i="3">D. Yes, whenever weights are positive.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Classic exam trap! MST minimizes global sum of edges; Shortest Path Tree (Dijkstra) minimizes distance from a specific source.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Kruskal vs Prim · Q6 · Complexity</span><span>Heap Prim</span></div>
+        <p class="q">What is the time complexity of Prim's algorithm using a binary min-heap + adjacency list?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>O(E log V)</code></button>
+          <button data-i="1">B. <code>O(V³)</code></button>
+          <button data-i="2">C. <code>O(V + E)</code></button>
+          <button data-i="3">D. <code>O(V · E)</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Each edge can trigger at most one heap push/decrease-key costing <code>O(log V)</code> → <code>O((V + E) log V) = O(E log V)</code> for connected graphs.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SECTION 11: MASTER LOOKUP & QUICK REVISION ============ -->
+<section id="s11">
+  <div class="num">11 · Master Cheat Sheet &amp; Quick Revision</div>
+  <h2>Traversal-Powered Algorithms &amp; Exam Revision</h2>
+
+  <table>
+    <tr><th>Problem / Algorithm</th><th>Built On</th><th>Time Complexity</th></tr>
+    <tr><td>Shortest path in unweighted graph</td><td><b>BFS</b></td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Nearest distance to multiple sources (Rotten Oranges, 01 Matrix)</td><td><b>Multi-Source BFS</b></td><td><code>O(V + E)</code> / <code>O(N·M)</code></td></tr>
+    <tr><td>Word Ladder / Unlock the Lock</td><td><b>BFS</b> (implicit graph)</td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Connected Components / Flood Fill / Number of Islands</td><td><b>BFS or DFS</b> (+ outer loop)</td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Cycle Detection (undirected / directed)</td><td><b>BFS or DFS</b> (parent / 3-colour)</td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Bipartite Graph Check</td><td><b>BFS or DFS</b> (2-colouring)</td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Topological Sort (DAGs only)</td><td><b>DFS finish-order</b> or <b>Kahn's BFS</b></td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Strongly Connected Components (SCC)</td><td><b>DFS</b> (Kosaraju's / Tarjan's)</td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Bridges &amp; Articulation Points</td><td><b>DFS</b> (discovery &amp; low-link)</td><td><code>O(V + E)</code></td></tr>
+    <tr><td>Shortest path (weighted, non-negative)</td><td><b>Dijkstra's Algorithm</b></td><td><code>O((V+E) log V)</code> / <code>O(V²)</code></td></tr>
+    <tr><td>Shortest path (negative weights + neg-cycle check)</td><td><b>Bellman–Ford Algorithm</b></td><td><code>O(V × E)</code></td></tr>
+    <tr><td>All-pairs shortest path</td><td><b>Floyd–Warshall (DP)</b></td><td><code>O(V³)</code></td></tr>
+    <tr><td>Minimum Spanning Tree (sparse / edge list)</td><td><b>Kruskal's + DSU</b></td><td><code>O(E log E)</code></td></tr>
+    <tr><td>Minimum Spanning Tree (dense / matrix)</td><td><b>Prim's Algorithm</b></td><td><code>O(V²)</code> / <code>O(E log V)</code></td></tr>
+    <tr><td>Dynamic connectivity / cycle check during MST</td><td><b>Disjoint Set Union (DSU)</b></td><td><code>O(α(V)) ≈ O(1)</code></td></tr>
+  </table>
+
+  <h3>Quick Revision Checklist</h3>
+  <ul>
+    <li><b>Graph traversal:</b> Visit every vertex systematically using <code>visited[]</code> to survive cycles + outer loop over <code>0..V-1</code> for disconnected components.</li>
+    <li><b>BFS:</b> FIFO Queue, level-by-level, guaranteed unweighted shortest path, mark visited <i>on enqueue</i>, <code>O(V + E)</code>.</li>
+    <li><b>DFS:</b> LIFO Stack / Recursion, dives deep then backtracks, powers cycle detection, SCC, bridges, and topological sort, <code>O(V + E)</code>.</li>
+    <li><b>Multi-source BFS:</b> Seed all sources at distance <code>0</code> upfront; single <code>O(V + E)</code> pass.</li>
+    <li><b>Topological Sort:</b> DAGs only; DFS pushes <i>after</i> descendants finish; Kahn's uses <code>inDegree == 0</code> and detects cycles when <code>count != V</code>.</li>
+    <li><b>Shortest Path:</b> Unweighted → BFS · Non-negative → Dijkstra · Negative / cycle check → Bellman–Ford (<code>V-1</code> + 1 rounds) · All-pairs → Floyd–Warshall (outer <code>k</code>).</li>
+    <li><b>MST &amp; DSU:</b> <code>V - 1</code> edges, no cycles, minimum weight. Kruskal (sort + DSU path compression &amp; union by rank) vs. Prim (grow one tree by min single edge <code>w &lt; key[v]</code>).</li>
+  </ul>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest &amp; Clifford Stein, <i>Introduction to Algorithms (4th Ed., CLRS)</i>, Ch. 20–23</div>
+    <div>· Robert Sedgewick &amp; Kevin Wayne, <i>Algorithms (4th Ed.)</i>, Ch. 4: Graphs</div>
+    <div>· University of Engineering &amp; Management (UEM Kolkata), ESEP501 Module 1 DSA Notes</div>
+  </div>
+</section>
+
+</main>
+<footer>ESEP-V DSA Master Complete · 3D Graph Lab + 11 Sections + 4-Language Code + 61 Interactive MCQs</footer>
+
+<script>
+/* ---------- Global Language Sync & Copy ---------- */
+function setGlobalLang(lang){
+  document.querySelectorAll('#globalLang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+  document.querySelectorAll('.code-box').forEach(box=>{
+    box.querySelectorAll('.code-bar button[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+    box.querySelectorAll('.code-pane').forEach(p=>p.classList.toggle('on',p.dataset.lang===lang));
+  });
+}
+document.getElementById('globalLang').addEventListener('click',e=>{
+  if(e.target.dataset.lang) setGlobalLang(e.target.dataset.lang);
+});
+document.addEventListener('click',e=>{
+  const b = e.target.closest('.code-bar button[data-lang]');
+  if(b){
+    const box = b.closest('.code-box'), lang = b.dataset.lang;
+    box.querySelectorAll('.code-bar button[data-lang]').forEach(x=>x.classList.toggle('on',x.dataset.lang===lang));
+    box.querySelectorAll('.code-pane').forEach(p=>p.classList.toggle('on',p.dataset.lang===lang));
+  }
+});
+function copyCode(btn){
+  const pane = btn.closest('.code-box').querySelector('.code-pane.on');
+  navigator.clipboard.writeText(pane.textContent).then(()=>{
+    btn.textContent='Copied'; setTimeout(()=>btn.textContent='Copy',1100);
+  });
+}
+
+/* ---------- Interactive MCQ Engine ---------- */
+let mcqCorrect=0, mcqDone=0;
+function updateScore(){
+  const total = document.querySelectorAll('.mcq').length;
+  document.getElementById('scorePill').textContent = `MCQs: ${mcqCorrect} / ${total}`;
+}
+document.addEventListener('click',e=>{
+  const btn = e.target.closest('.mcq-opts button');
+  if(!btn || btn.disabled) return;
+  const card = btn.closest('.mcq');
+  const ans = +card.dataset.ans, pick = +btn.dataset.i;
+  card.querySelectorAll('.mcq-opts button').forEach((b,idx)=>{
+    b.disabled = true;
+    if(idx===ans) b.classList.add('right');
+    else if(idx===pick) b.classList.add('wrong');
+  });
+  mcqDone++;
+  if(pick===ans) mcqCorrect++;
+  card.querySelector('.mcq-exp').classList.add('show');
+  updateScore();
+});
+updateScore();
+
+/* ---------- 3D Graph Lab Animation Engine (Copied from Graph_lab_merged (1).html, Side Text Stripped) ---------- */
+const $=s=>document.querySelector(s),INF=99999,f=x=>x>=INF?'∞':x;
+function mkG(name,n,E,P,o={}){const G={name,n,E,P,dir:!!o.dir,w:!!o.w,adj:o.adj||null,lab:o.lab||null};
+ if(!G.adj){G.adj=Array.from({length:n},()=>[]);E.forEach(([a,b,w],i)=>{G.adj[a].push([b,w??1,i]);if(!G.dir)G.adj[b].push([a,w??1,i])});G.adj.forEach(l=>l.sort((x,y)=>x[0]-y[0]))}
+ return G}
+function gridG(name,rows){const R=rows.length,C=rows[0].length,id={},P=[],cells=[];let n=0;
+ rows.forEach((r,i)=>[...r].forEach((ch,j)=>{if(ch!=='X'){id[i+','+j]=n++;P.push([(j-(C-1)/2)*2.3,((R-1)/2-i)*2.3,0]);cells.push([i,j,ch])}}));
+ const E=[],adj=Array.from({length:n},()=>[]),eid=(a,b)=>E.findIndex(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
+ cells.forEach(([i,j],a)=>[[i,j+1],[i+1,j]].forEach(([y,x])=>{const b=id[y+','+x];if(b!==undefined)E.push([a,b])}));
+ cells.forEach(([i,j],a)=>[[-1,0],[1,0],[0,-1],[0,1]].forEach(([dy,dx])=>{const b=id[(i+dy)+','+(j+dx)];if(b!==undefined)adj[a].push([b,1,eid(a,b)])}));
+ const G=mkG(name,n,E,P,{adj,lab:cells.map(c=>c[0]+','+c[1])});G.src=cells.map((c,i)=>c[2]==='S'?i:-1).filter(i=>i>=0);G.rot=rows.some(r=>r.includes('F'));return G}
+
+const UN=mkG('Notes graph (V=5)',5,[[0,1],[0,2],[1,2],[2,3],[2,4]],[[-3.5,.5,0],[-1.5,2.2,1.2],[0,-.2,0],[2.6,1.8,-1.2],[2.8,-1.8,1]]);
+const UD=mkG('Disconnected (V=7)',7,[[0,1],[0,2],[1,2],[2,3],[2,4],[5,6]],[[-3.5,.5,0],[-1.5,2.2,1.2],[0,-.2,0],[2.6,1.8,-1.2],[2.8,-1.8,1],[-3.8,-2.2,-1],[-1.8,-2.4,.8]]);
+const UL=mkG('Levels with cycles (V=8)',8,[[0,1],[0,2],[0,3],[1,4],[2,4],[3,5],[4,6],[5,6],[6,7]],[[-4,0,0],[-2,2,1],[-2,0,-1.5],[-2,-2,1],[.3,1,0],[.3,-2,-.5],[2.5,0,.5],[4.2,1.2,-.5]]);
+const TP=[[-.5,-2.2,-.5],[3.5,-1.2,1],[-.5,2,1],[2,1,-1],[-3,-1.5,.5],[-3,1.5,0]];
+const TD=mkG('DAG from notes (V=6)',6,[[5,2],[5,0],[4,0],[4,1],[2,3],[3,1]],TP,{dir:true});
+const TC=mkG('Same DAG + cycle 3→5',6,[[5,2],[5,0],[4,0],[4,1],[2,3],[3,1],[3,5]],TP,{dir:true});
+const W1=mkG('Notes graph (path, V=5)',5,[[0,1,4],[1,2,8],[2,3,7],[3,4,9]],[[-5,0,0],[-2.5,1,1],[0,-.5,0],[2.5,1,-1],[5,0,.5]],{w:true});
+const W2=mkG('Relaxation graph (V=6)',6,[[0,1,7],[0,2,9],[0,5,14],[1,2,10],[1,3,15],[2,3,11],[2,5,2],[3,4,6],[4,5,9]],[[-4,0,0],[-2,2.2,1],[-1,-.5,-1],[2,1.8,0],[4,-1,1],[0,-2.5,1]],{w:true});
+const BF=mkG('Notes graph (negative edges)',5,[[0,1,-1],[0,2,4],[1,2,3],[1,3,2],[1,4,2],[3,2,5],[3,1,1],[4,3,-3]],[[-4.5,0,0],[-1.5,1.6,1],[0,-1.8,-1],[2.5,1,0],[4.8,-1,1]],{dir:true,w:true});
+const BN=mkG('Negative cycle 0→1→2→0',4,[[0,1,1],[1,2,-1],[2,0,-1],[2,3,2]],[[-3,0,0],[-.5,2,1],[1.5,-1.5,-1],[4,0,1]],{dir:true,w:true});
+const FW1=mkG('Notes graph (V=4)',4,[[0,1,5],[1,2,3],[2,3,1],[0,3,10]],[[-3,2,0],[3,2,0],[3,-1.5,1],[-3,-1.5,-1]],{dir:true,w:true});
+const FW2=mkG('Shortcut graph (V=4)',4,[[0,1,3],[0,2,10],[1,2,2],[2,3,1],[1,3,8]],[[-3,2,0],[3,2,0],[3,-1.5,1],[-3,-1.5,-1]],{dir:true,w:true});
+const K1=mkG('Notes Kruskal (V=6)',6,[[0,1,4],[0,2,4],[1,2,2],[2,3,3],[3,4,2],[4,5,6]],[[-4,0,0],[-2,2,1],[-1.5,-1,-1],[1,1,0],[3,-1,1],[5,1,-1]],{w:true});
+const K2=mkG('Notes Prim (V=5)',5,[[0,1,2],[0,3,6],[1,2,3],[1,3,8],[1,4,5],[2,4,7],[3,4,9]],[[-3.5,0,0],[-1,2,1],[1.5,2,-1],[-1.5,-2,-1],[2,-1.5,1]],{w:true});
+const GD=gridG('Distance grid (3×3)',['S..','...','..S']),GR=gridG('Rotten oranges (3×3)',['SFF','FFX','XFF']);
+
+function ctx(G){const st={vc:Array(G.n).fill('un'),ec:{},vl:Array(G.n).fill(''),strip:{t:'',items:[],hl:[]},tbl:'',ly:null},out=[];
+ return{st,out,sn:(line,msg,why)=>out.push(JSON.parse(JSON.stringify({vc:st.vc,ec:st.ec,vl:st.vl,strip:st.strip,tbl:st.tbl,ly:st.ly,line,msg,why})))}}
+const tabl=(h,rows,hr=-1)=>'<table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+rows.map((r,i)=>`<tr class="${i===hr?'cur':''}">`+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')+'</table>';
+const fwT=(D,i,j,k)=>'<table><tr><th></th>'+D.map((_,c)=>`<th>${c}</th>`).join('')+'</tr>'+D.map((r,a)=>`<tr><th>${a}</th>`+r.map((x,b)=>`<td class="${a===i&&b===j?'hl':(a===i&&b===k)||(a===k&&b===j)?'kc':''}">${f(x)}</td>`).join('')+'</tr>').join('')+'</table>';
+
+function bfsAlgo(G,src,v){const{st,out,sn}=ctx(G),n=G.n,vis=Array(n).fill(false),dist=Array(n).fill(-1),par=Array(n).fill(-1),done=[],order=[];let q=[],cur=-1,checks=0,enq=0,comp=0;
+ const paint=()=>{for(let u=0;u<n;u++){st.vc[u]=cur===u?'cur':done.includes(u)?'done':vis[u]?'fr':'un';st.vl[u]=dist[u]>=0?'d='+dist[u]:''}st.ly=dist.slice();
+  st.strip={t:'queue (front at left)',items:q.map(String),hl:q.length?[0]:[]};
+  st.tbl=tabl(['v','vis','dist','par'],Array.from({length:n},(_,u)=>[u,vis[u]?'T':'F',dist[u]<0?'∞':dist[u],par[u]<0?'–':par[u]]),cur)+`<p><b>Queue:</b> [${q.join(', ')}] · enq ${enq} · checks ${checks}</p>`};
+ const snp=(l,m,w)=>{paint();sn(l,m,w)};
+ snp(-1,'Initial state. Source = '+src,'Every vertex starts unvisited.');
+ const run=s=>{comp++;vis[s]=true;dist[s]=0;snp(2,`Mark ${s} visited, dist[${s}]=0.`,'Marked before enqueue so it is never duplicated.');
+  q.push(s);enq++;snp(3,`Enqueue ${s}. Queue = [${q}].`,'');
+  while(q.length){const u=q.shift();cur=u;snp(5,`Dequeue ${u}.`,'FIFO pulls oldest vertex first.');
+   order.push(u);snp(6,`Process ${u}. Order: ${order.join(' → ')}.`,'');
+   for(const[w,,ei]of G.adj[u]){checks++;const pv=st.ec[ei];st.ec[ei]='cur';
+    if(vis[w]){snp(8,`Neighbour ${w}: already visited, skip.`,'');if(pv)st.ec[ei]=pv;else delete st.ec[ei]}
+    else{vis[w]=true;dist[w]=dist[u]+1;par[w]=u;q.push(w);enq++;snp(10,`Neighbour ${w}: mark visited, dist=${dist[w]}, enqueue.`,'First time reached = shortest hop path.');st.ec[ei]='done'}}
+   done.push(u);cur=-1;snp(4,`${u} finished. Queue = [${q}].`,'')}};
+ if(v!=='all')run(src);else for(let s=0;s<n;s++){if(!vis[s]){snp(11,`Outer loop: start BFS at ${s}.`,'New component.');run(s)}}
+ snp(-1,`BFS complete: ${order.join(' → ')}.`,'O(V + E) linear time.');return out}
+
+function dfsAlgo(G,src,v){const{st,out,sn}=ctx(G),n=G.n,vis=Array(n).fill(false),disc=Array(n).fill(0),fin=Array(n).fill(0),par=Array(n).fill(-1),order=[];let t=0,stack=[];
+ const tb=()=>{st.tbl=tabl(['v','disc','fin'],Array.from({length:n},(_,i)=>[i,disc[i]||'–',fin[i]||'–']))},ss=x=>{st.strip={t:x,items:stack.map(String),hl:stack.length?[stack.length-1]:[]}};
+ const paint=cur=>{for(let u=0;u<n;u++)st.vc[u]=u===cur?'cur':vis[u]&&order.includes(u)?'done':stack.includes(u)?'fr':'un'};
+ if(v==='rec'||v==='recAll'){
+  const visit=u=>{vis[u]=true;disc[u]=++t;order.push(u);stack.push(u);st.vc[u]='cur';st.vl[u]=disc[u]+'/';ss('call stack (top at right)');tb();
+   sn(2,`DFS(${u}): mark visited, disc[${u}]=${t}.`,'Call stack acts as LIFO stack.');
+   for(const[w,,ei]of G.adj[u]){
+    if(!vis[w]){st.ec[ei]='cur';st.vc[u]='fr';sn(5,`Neighbour ${w} unvisited: recurse.`,'Dive deep.');st.ec[ei]='done';visit(w);st.vc[u]='cur';sn(3,`Backtrack to ${u}.`,'')}
+    else{if(!st.ec[ei])st.ec[ei]='rej';sn(4,`Neighbour ${w} already visited: skip.`,'')}}
+   fin[u]=++t;stack.pop();st.vc[u]='done';st.vl[u]=disc[u]+'/'+fin[u];ss('call stack (top at right)');tb();
+   sn(3,`${u} finished (fin=${t}), backtrack.`,'')};
+  sn(-1,'Initial state. Labels show disc/fin.','');
+  if(v==='rec')visit(src);else for(let s=0;s<n;s++){if(!vis[s]){sn(6,`Outer loop: DFS(${s}).`,'');visit(s)}}
+ }else{
+  const C=v==='itC',pr=()=>{ss('explicit stack (top at right)')};
+  sn(-1,'Initial state ('+(C?'mark on pop':'mark on push')+').','');
+  stack=[src];if(!C)vis[src]=true;paint(-1);pr();sn(1,`Push ${src}.`,'');
+  while(stack.length){const u=stack.pop();
+   if(C&&vis[u]){paint(-1);pr();sn(4,`Pop ${u}: already visited, skip.`,'');continue}
+   vis[u]=true;order.push(u);disc[u]=++t;if(par[u]>=0){const ei=G.adj[u].find(a=>a[0]===par[u])[2];st.ec[ei]='done'}
+   paint(u);pr();tb();sn(5,`Pop & process ${u}. Order: ${order.join(' → ')}.`,'');
+   for(let i=G.adj[u].length-1;i>=0;i--){const w=G.adj[u][i][0];
+    if(!vis[w]){par[w]=u;if(!C)vis[w]=true;stack.push(w);paint(u);pr();sn(8,`Push ${w} (reverse order).`,'')}}}
+  paint(-1);pr();
+ }
+ tb();sn(-1,`DFS complete: ${order.join(' → ')}.`,'O(V + E) time.');return out}
+
+function multi(G){const{st,out,sn}=ctx(G),n=G.n,vis=Array(n).fill(false),d=Array(n).fill(-1);let q=[],done=[],cur=-1,mx=0;
+ const paint=()=>{for(let v=0;v<n;v++){st.vc[v]=v===cur?'cur':done.includes(v)?'done':vis[v]?'fr':'un';st.vl[v]=d[v]>=0?'d='+d[v]:''}st.strip={t:'queue (front at left)',items:q.map(v=>G.lab[v]+':'+d[v]),hl:q.length?[0]:[]};
+  st.tbl=tabl(['cell','dist','state'],Array.from({length:n},(_,v)=>[G.lab[v],d[v]<0?'–':d[v],v===cur?'cur':done.includes(v)?'done':vis[v]?'queued':'un']),cur)};
+ paint();sn(-1,`Grid sources: ${G.src.map(s=>G.lab[s]).join(', ')}.`,'');
+ G.src.forEach(s=>{vis[s]=true;d[s]=0;q.push(s)});paint();sn(0,`Push ALL sources at dist 0.`,'All wavefronts expand together.');
+ while(q.length){const u=q.shift();cur=u;paint();sn(2,`Dequeue ${G.lab[u]} (d=${d[u]}).`,'');
+  for(const[w,,ei]of G.adj[u]){if(!vis[w]){vis[w]=true;d[w]=d[u]+1;mx=Math.max(mx,d[w]);q.push(w);st.ec[ei]='done';paint();sn(5,`Visit ${G.lab[w]}: d=${d[w]}.`,'')}}
+  done.push(u);cur=-1;paint();sn(1,`${G.lab[u]} finished.`,'')}
+ paint();sn(6,`Complete. Max distance = ${mx}.`,'Single O(N·M) pass.');return out}
+
+function topoDfs(G){const{st,out,sn}=ctx(G),n=G.n,col=Array(n).fill(0);let stk=[],stop=false;
+ const paint=()=>{st.strip={t:'finish stack',items:stk.map(String),hl:stk.length?[stk.length-1]:[]};st.tbl=tabl(['v','colour'],col.map((c,i)=>[i,['white','grey','black'][c]]))};
+ const util=u=>{col[u]=1;st.vc[u]='cur';paint();sn(4,`Visit ${u} (grey).`,'');
+  for(const[w,,ei]of G.adj[u]){if(stop)return;
+   if(col[w]===0){st.ec[ei]='cur';st.vc[u]='fr';sn(6,`Recurse ${u}→${w}.`,'');st.ec[ei]='done';util(w);if(stop)return;st.vc[u]='cur'}
+   else if(col[w]===1){st.ec[ei]='rej';sn(6,`Back edge ${u}→${w}: CYCLE detected!`,'Grey ancestor = cycle.');stop=true;return}
+   else sn(6,`Skip finished ${w}.`,'')}
+  col[u]=2;stk.push(u);st.vc[u]='done';paint();sn(7,`Push ${u} after descendants.`,'')};
+ sn(-1,'Initial: all white.','');for(let u=0;u<n&&!stop;u++)if(col[u]===0)util(u);
+ if(!stop){paint();sn(2,`Topo order: ${[...stk].reverse().join(' → ')}.`,'')}return out}
+
+function kahn(G){const{st,out,sn}=ctx(G),n=G.n,ind=Array(n).fill(0),res=[];let q=[];G.E.forEach(e=>ind[e[1]]++);
+ const paint=cur=>{for(let v=0;v<n;v++){st.vc[v]=v===cur?'cur':res.includes(v)?'done':q.includes(v)?'fr':'un';st.vl[v]='in='+ind[v]}st.strip={t:'queue (in=0)',items:q.map(String),hl:q.length?[0]:[]};st.tbl=tabl(['v','inDeg','out'],ind.map((x,i)=>[i,x,res.includes(i)?'yes':'–']))};
+ paint(-1);sn(0,'Compute in-degrees.','');
+ q=G.adj.map((_,i)=>i).filter(i=>ind[i]===0);paint(-1);sn(1,`Enqueue in-degree 0: [${q}].`,'');
+ while(q.length){const u=q.shift();res.push(u);paint(u);sn(3,`Dequeue ${u}. Output: [${res}].`,'');
+  for(const[w,,ei]of G.adj[u]){ind[w]--;st.ec[ei]='done';if(ind[w]===0)q.push(w);paint(u);sn(6,`Decrement inDeg[${w}]→${ind[w]}.`,'')}}
+ paint(-1);if(res.length!==n){G.adj.forEach((_,i)=>{if(!res.includes(i))st.vc[i]='rej'});sn(8,`Cycle detected! (${res.length}/${n} output)`,'')}
+ else sn(8,`Kahn Topo order: ${res.join(' → ')}.`,'');return out}
+
+function dijk(G,src){const{st,out,sn}=ctx(G),n=G.n,d=Array(n).fill(INF),vis=Array(n).fill(false),par=Array(n).fill(-1),pe=Array(n).fill(-1);d[src]=0;
+ const paint=u=>{for(let v=0;v<n;v++){st.vc[v]=v===u?'cur':vis[v]?'done':d[v]<INF?'fr':'un';st.vl[v]='d='+f(d[v])}st.strip={t:'dist[]',items:d.map((x,i)=>i+':'+f(x)),hl:u<0?[]:[u]};st.tbl=tabl(['v','dist','par','final'],d.map((x,i)=>[i,f(x),par[i]<0?'–':par[i],vis[i]?'yes':'no']),u)};
+ paint(-1);sn(1,`Init dist[${src}]=0, rest ∞.`,'');
+ for(let c=0;c<n;c++){let u=-1,m=INF+1;for(let v=0;v<n;v++)if(!vis[v]&&d[v]<m){m=d[v];u=v}
+  if(u<0||d[u]>=INF)break;vis[u]=true;if(pe[u]>=0)st.ec[pe[u]]='done';paint(u);sn(3,`Finalise min dist vertex ${u} (${d[u]}).`,'');
+  for(const[w,wt,ei]of G.adj[u]){if(vis[w])continue;const old=st.ec[ei];st.ec[ei]='cur';paint(u);const nd=d[u]+wt;sn(6,`Test ${u}–${w}: ${nd} vs ${f(d[w])}.`,'');
+   if(nd<d[w]){if(pe[w]>=0)delete st.ec[pe[w]];d[w]=nd;par[w]=u;pe[w]=ei;st.ec[ei]='fr';paint(u);sn(7,`Relax dist[${w}] = ${nd}.`,'')}else{if(old)st.ec[ei]=old;else delete st.ec[ei]}}}
+ paint(-1);sn(-1,`Dijkstra done: [${d.map(f)}].`,'');return out}
+
+function bell(G,src){const{st,out,sn}=ctx(G),n=G.n,d=Array(n).fill(INF),pe=Array(n).fill(-1);d[src]=0;
+ const paint=a=>{for(let v=0;v<n;v++){st.vc[v]=d[v]<INF?'fr':'un';st.vl[v]='d='+f(d[v])}if(a>=0)st.vc[a]='cur';st.strip={t:'dist[]',items:d.map((x,i)=>i+':'+f(x)),hl:[]};st.tbl=tabl(['v','dist'],d.map((x,i)=>[i,f(x)]))};
+ paint(-1);sn(0,`Init dist[${src}]=0. Relax V-1 rounds.`,'');
+ for(let r=1;r<n;r++){let ch=false;for(let j=0;j<G.E.length;j++){const[a,b,w]=G.E[j];const pv=st.ec[j];st.ec[j]='cur';paint(a);let ok=d[a]<INF&&d[a]+w<d[b];
+   if(ok){if(pe[b]>=0&&st.ec[pe[b]]==='done')delete st.ec[pe[b]];d[b]=d[a]+w;pe[b]=j;ch=true}paint(a);sn(ok?4:3,`R${r} (${a}→${b}, w=${w}): ${ok?'updated '+d[b]:'no change'}.`,'');if(ok)st.ec[j]='done';else if(pv)st.ec[j]=pv;else delete st.ec[j]}
+  if(!ch)sn(1,`Round ${r}: no changes.`,'')}
+ for(let j=0;j<G.E.length;j++){const[a,b,w]=G.E[j];if(d[a]<INF&&d[a]+w<d[b]){st.ec[j]='rej';paint(-1);sn(7,`Negative cycle detected on ${a}→${b}!`,'');return out}}
+ paint(-1);sn(7,`No negative cycle. Distances: [${d.map(f)}].`,'');return out}
+
+function floyd(G){const{st,out,sn}=ctx(G),n=G.n,D=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?0:INF));G.E.forEach(([a,b,w])=>D[a][b]=w);
+ const paint=(i,j,k)=>{st.vc.fill('un');if(j>=0)st.vc[j]='done';if(k>=0)st.vc[k]='fr';if(i>=0)st.vc[i]='cur';st.tbl=fwT(D,i,j,k)};
+ paint(-1,-1,-1);sn(0,'Init distance matrix.','');
+ for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=D[i][k],b=D[k][j],ok=a+b<D[i][j];if(ok)D[i][j]=a+b;paint(i,j,k);sn(ok?4:3,`k=${k}, (${i}→${j}): ${ok?'shorter via '+k+' = '+(a+b):'keep '+f(D[i][j])}.`,'')}
+ paint(-1,-1,-1);sn(-1,'All-pairs shortest paths complete.','');return out}
+
+function kruskal(G){const{st,out,sn}=ctx(G),n=G.n,par=[...Array(n).keys()],rk=Array(n).fill(0),ord=G.E.map((e,i)=>[...e,i]).sort((x,y)=>x[2]-y[2]||x[3]-y[3]),sts=ord.map(()=>'');let tot=0,used=0;
+ const find=x=>{if(par[x]!==x)par[x]=find(par[x]);return par[x]};
+ const paint=cur=>{for(let v=0;v<n;v++){st.vc[v]='c'+(find(v)%6);st.vl[v]=''}st.strip={t:'sorted edges (+ ok, x cycle)',items:ord.map((e,i)=>e[0]+'-'+e[1]+':'+e[2]+sts[i]),hl:cur>=0?[cur]:[]};
+  st.tbl=tabl(['v','par','rk','root'],par.map((p,i)=>[i,p,rk[i],find(i)]))+`<p>MST weight: <b>${tot}</b> (${used}/${n-1} edges)</p>`};
+ paint(-1);sn(1,'Edges sorted; DSU initialised.','');
+ for(let i=0;i<ord.length&&used<n-1;i++){const[a,b,w,ei]=ord[i],ra=find(a),rb=find(b);st.ec[ei]='cur';paint(i);sn(4,`Edge ${a}–${b} (w=${w}): find=${ra},${rb}.`,'');
+  if(ra!==rb){if(rk[ra]<rk[rb])par[ra]=rb;else if(rk[ra]>rk[rb])par[rb]=ra;else{par[rb]=ra;rk[ra]++}tot+=w;used++;sts[i]='+';st.ec[ei]='done';paint(i);sn(6,`Accepted. MST=${tot}.`,'')}
+  else{sts[i]='x';st.ec[ei]='rej';paint(i);sn(4,`Rejected (same set → cycle).`,'')}}
+ paint(-1);sn(7,`Kruskal done. Total MST weight = ${tot}.`,'');return out}
+
+function prim(G,src){const{st,out,sn}=ctx(G),n=G.n,key=Array(n).fill(INF),inM=Array(n).fill(false),par=Array(n).fill(-1),pe=Array(n).fill(-1);key[src]=0;let tot=0;
+ const paint=u=>{for(let v=0;v<n;v++){st.vc[v]=v===u?'cur':inM[v]?'done':key[v]<INF?'fr':'un';st.vl[v]='k='+f(key[v])}st.strip={t:'key[]',items:key.map((x,i)=>i+':'+f(x)),hl:u<0?[]:[u]};
+  st.tbl=tabl(['v','key','par','MST'],key.map((x,i)=>[i,f(x),par[i]<0?'–':par[i],inM[i]?'yes':'no']),u)+`<p>MST weight: <b>${tot}</b></p>`};
+ paint(-1);sn(0,`Init key[${src}]=0.`,'');
+ for(let c=0;c<n;c++){let u=-1,m=INF;for(let v=0;v<n;v++)if(!inM[v]&&key[v]<m){m=key[v];u=v}if(u<0)break;
+  inM[u]=true;tot+=key[u];if(pe[u]>=0)st.ec[pe[u]]='done';paint(u);sn(3,`Add min-key vertex ${u} (k=${key[u]}).`,'');
+  for(const[w,wt,ei]of G.adj[u]){if(inM[w])continue;if(wt<key[w]){if(pe[w]>=0)delete st.ec[pe[w]];key[w]=wt;par[w]=u;pe[w]=ei;st.ec[ei]='fr';paint(u);sn(7,`Update key[${w}] = ${wt}.`,'')}}}
+ paint(-1);sn(-1,`Prim done. Total MST weight = ${tot}.`,'');return out}
+
+const MODS=[
+ {k:'bfs',name:'BFS',src:true,layer:true,run:bfsAlgo,gs:[UN,UD,UL],vs:[['single','Single source'],['all','All components']],leg:[['un','unvisited'],['fr','in queue'],['cur','current'],['done','done']]},
+ {k:'dfs',name:'DFS',src:true,run:dfsAlgo,gs:[UN,UD,UL],vs:[['rec','Recursive'],['recAll','Recursive (all)'],['itC','Iterative (mark pop)'],['itP','Iterative (mark push)']],leg:[['un','unvisited'],['fr','on stack'],['cur','current'],['done','finished'],['rej','non-tree']]},
+ {k:'multi',name:'Multi-source BFS',src:false,run:G=>multi(G),gs:[GR,GD],leg:[['un','unvisited'],['fr','queued'],['cur','current'],['done','done']]},
+ {k:'topo',name:'Topological Sort',src:false,run:(G,s,v)=>v==='kahn'?kahn(G):topoDfs(G),gs:[TD,TC],vs:[['dfs','DFS finish order'],['kahn','Kahn (in-degree)']],leg:[['un','waiting'],['fr','active'],['cur','current'],['done','output'],['rej','cycle']]},
+ {k:'dij',name:'Dijkstra',src:true,run:dijk,gs:[W2,W1],leg:[['un','unreached'],['fr','tentative'],['cur','chosen'],['done','final']]},
+ {k:'bf',name:'Bellman–Ford',src:true,run:bell,gs:[BF,BN],leg:[['un','unreached'],['fr','reached'],['cur','tail'],['done','SP edge'],['rej','neg cycle']]},
+ {k:'fw',name:'Floyd–Warshall',src:false,run:floyd,gs:[FW1,FW2],leg:[['cur','i'],['done','j'],['fr','k']]},
+ {k:'kr',name:'Kruskal & DSU',src:false,run:kruskal,gs:[K1,K2],leg:[['done','MST edge'],['rej','cycle'],['cur','testing'],['c0','DSU set']]},
+ {k:'pr',name:'Prim',src:true,run:prim,gs:[K2,K1],leg:[['un','outside'],['fr','frontier'],['cur','chosen'],['done','in MST']]}
+];
+
+let gl=false,R,scene,cam,root,qg,vs=[],es=[],sb=[],raycaster,mouse,rotX=.25,rotY=-.4,zoom=15,stT,M,G,src=0,steps=[],idx=0,playing=false,last=0,variant=null,layered=false;
+const COL={un:0x7d8794,fr:0xe0a82e,cur:0xd8452a,done:0x2f8f86,rej:0x9a3c6b,c0:0x3b6fd4,c1:0xe0a82e,c2:0x2f8f86,c3:0x9a3c6b,c4:0xd8452a,c5:0x6d8f2f};
+const ECOL={cur:[0xd8452a,3],done:[0x2f8f86,2.4],fr:[0xe0a82e,2.2],rej:[0x9a3c6b,1.6]};
+function spr(txt,px,color,w,h){const c=document.createElement('canvas');c.width=256;c.height=128;const t=new THREE.CanvasTexture(c);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));s.scale.set(w,h,1);s.renderOrder=5;
+ s.set=x=>{const g=c.getContext('2d');g.clearRect(0,0,256,128);g.fillStyle=color;g.font=`bold ${px}px ui-monospace,Menlo,monospace`;g.textAlign='center';g.textBaseline='middle';g.fillText(x,128,64);t.needsUpdate=true};s.set(txt);return s}
+function initGL(){
+ try{if(!window.THREE)throw 0;R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('#nogl').style.display='block';$('#nogl').textContent='WebGL / Three.js unavailable.';return}
+ gl=true;$('#stage').appendChild(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2));
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(45,1,.1,100);root=new THREE.Group();qg=new THREE.Group();scene.add(root,qg);
+ scene.add(new THREE.AmbientLight(0xffffff,.68));const d=new THREE.DirectionalLight(0xffffff,.9);d.position.set(4,8,10);scene.add(d);
+ raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
+ const el=R.domElement;let dn=false,mv=0,px,py;
+ el.addEventListener('pointerdown',e=>{dn=true;mv=0;px=e.clientX;py=e.clientY;el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!dn)return;mv+=Math.abs(e.clientX-px)+Math.abs(e.clientY-py);rotY+=(e.clientX-px)*.007;rotX=Math.max(-1.2,Math.min(1.2,rotX+(e.clientY-py)*.007));px=e.clientX;py=e.clientY});
+ el.addEventListener('pointerup',e=>{dn=false;if(mv<5)pick(e)});
+ el.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(8,Math.min(26,zoom+e.deltaY*.01))},{passive:false});
+ new ResizeObserver(resize).observe($('#stage'));resize();requestAnimationFrame(loop)}
+function resize(){if(!gl)return;const s=$('#stage');R.setSize(s.clientWidth,s.clientHeight);cam.aspect=s.clientWidth/s.clientHeight;cam.updateProjectionMatrix()}
+function pick(e){if(!M.src)return;const r=R.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(mouse,cam);
+ const h=raycaster.intersectObjects(vs.map(v=>v.m));if(h.length){src=vs.findIndex(v=>v.m===h[0].object);reset()}}
+function buildScene(){
+ if(!gl)return;[root,qg].forEach(g=>{while(g.children.length)g.remove(g.children[0])});vs=[];es=[];sb=[];const ink='#1d1d1f';
+ G.P.forEach((p,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.42,32,24),new THREE.MeshStandardMaterial({color:COL.un,roughness:.45,metalness:.1}));m.position.set(...p);
+  const id=G.lab?spr(G.lab[i],58,'#ffffff',1.1,.55):spr(String(i),84,'#ffffff',.9,.45),ds=spr('',50,ink,1.7,.85);root.add(m,id,ds);vs.push({m,id,ds,p:new THREE.Vector3(...p),tgt:new THREE.Vector3(...p)})});
+ G.E.forEach(([a,b,w])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1,8),new THREE.MeshStandardMaterial({color:0x8b95a3}));root.add(m);
+  const cone=G.dir?new THREE.Mesh(new THREE.ConeGeometry(.14,.36,12),new THREE.MeshStandardMaterial({color:0x8b95a3})):null;if(cone)root.add(cone);
+  const wl=G.w?spr(String(w),64,ink,1.1,.55):null;if(wl)root.add(wl);const rev=G.dir&&G.E.some(e=>e[0]===b&&e[1]===a);es.push({a,b,m,cone,wl,rev})});
+ const X0=-7.4,Y=-5.2;for(let i=0;i<12;i++){const fr=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.2,.9,.5)),new THREE.LineBasicMaterial({color:0x8b95a3,transparent:true,opacity:.45}));fr.position.set(X0+i*1.3,Y,0);qg.add(fr);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,.9,.5),new THREE.MeshStandardMaterial({color:0x5a6b85}));b.position.set(X0+i*1.3,Y,0);const l=spr('',54,'#ffffff',1.1,.55);l.position.z=.3;b.add(l);b.visible=false;b.userData.l=l;qg.add(b);sb.push(b)}
+ stT=spr('',30,ink,9,2.2);stT.position.set(X0+4.4,Y+1.0,0);qg.add(stT)}
+function loop(){requestAnimationFrame(loop);
+ if(playing&&performance.now()-last>1500/($('#spd').value**1.15)){last=performance.now();if(idx<steps.length-1)go(idx+1);else setPlay(false)}
+ root.rotation.set(rotX,rotY,0);root.position.y=.7;cam.position.set(0,0,zoom);cam.lookAt(0,-1,0);
+ es.forEach(e=>{const A=vs[e.a].m.position.clone(),B=vs[e.b].m.position.clone(),d=B.clone().sub(A),L=d.length();d.normalize();
+  if(e.rev){const o=new THREE.Vector3().crossVectors(d,new THREE.Vector3(0,0,1));if(o.length()<.1)o.set(0,1,0);o.normalize().multiplyScalar(.24);A.add(o);B.add(o)}
+  const len=L-(e.cone?.55:0);e.m.position.copy(A).addScaledVector(d,e.cone?len*.5:L*.5);e.m.scale.y=e.cone?len:L;e.m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);
+  if(e.cone){e.cone.position.copy(B).addScaledVector(d,-.6);e.cone.quaternion.copy(e.m.quaternion)}
+  if(e.wl){e.wl.position.copy(A).addScaledVector(d,L*.5);e.wl.position.y+=.32}});
+ vs.forEach(v=>{if(v.tgt)v.m.position.lerp(v.tgt,.12);v.id.position.copy(v.m.position);v.ds.position.copy(v.m.position);v.ds.position.y+=.85;const k=v.m.userData.k||1;v.m.scale.lerp(new THREE.Vector3(k,k,k),.2)});
+ R.setClearColor(0xe8edf4);R.render(scene,cam)}
+function apply(){const s=steps[idx];
+ if(gl){vs.forEach((v,i)=>{v.m.material.color.setHex(COL[s.vc[i]]);v.m.userData.k=s.vc[i]==='cur'?1.3:1;v.ds.set(s.vl[i]||'');v.tgt.copy(v.p);if(layered&&s.ly&&s.ly[i]>=0)v.tgt.y=2.6-s.ly[i]*1.5});
+  es.forEach((e,i)=>{const c=ECOL[s.ec[i]],col=c?c[0]:0x8b95a3,w=c?c[1]:1;e.m.material.color.setHex(col);e.m.scale.x=e.m.scale.z=w;if(e.cone)e.cone.material.color.setHex(col)});
+  stT.set(s.strip.t||'');sb.forEach((b,i)=>{const it=s.strip.items[i];b.visible=it!==undefined;if(it!==undefined){b.userData.l.set(it);b.material.color.setHex(s.strip.hl.includes(i)?COL.fr:0x5a6b85)}})}
+ $('#op').textContent=s.msg;$('#why').textContent=s.why||'';$('#tbl').innerHTML=s.tbl;
+ $('#stepno').textContent=`step ${idx}/${steps.length-1}`}
+function go(i){idx=Math.max(0,Math.min(steps.length-1,i));apply()}
+function setPlay(p){playing=p;$('#bPlay').textContent=p?'Pause':'Play'}
+function reset(){setPlay(false);steps=M.run(G,src,variant);go(0)}
+function loadG(i){G=M.gs[i];src=0;buildScene();reset()}
+function loadM(k){M=MODS.find(m=>m.k===k);variant=M.vs?M.vs[0][0]:null;layered=false;$('#lay').checked=false;$('#llab').style.display=M.layer?'flex':'none';
+ $('#vlab').style.display=M.vs?'flex':'none';$('#vSel').innerHTML=(M.vs||[]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+ $('#gSel').innerHTML=M.gs.map((g,i)=>`<option value="${i}">${g.name}</option>`).join('');
+ $('#legend').innerHTML=M.leg.map(([k,t])=>`<span><i style="background:#${COL[k].toString(16).padStart(6,'0')}"></i>${t}</span>`).join('');
+ document.querySelectorAll('#labNav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));loadG(0)}
+function jumpToLab(k){loadM(k);document.getElementById('lab').scrollIntoView({behavior:'smooth'});}
+
+$('#labNav').innerHTML=MODS.map(m=>`<button data-k="${m.k}">${m.name}</button>`).join('');
+$('#labNav').onclick=e=>{if(e.target.dataset.k)loadM(e.target.dataset.k)};
+$('#vSel').onchange=e=>{variant=e.target.value;reset()};$('#gSel').onchange=e=>loadG(+e.target.value);
+$('#lay').onchange=e=>{layered=e.target.checked;apply()};
+$('#bReset').onclick=reset;$('#bBack').onclick=()=>{setPlay(false);go(idx-1)};$('#bStep').onclick=()=>{setPlay(false);go(idx+1)};
+$('#bPlay').onclick=()=>{if(!playing&&idx>=steps.length-1)go(0);setPlay(!playing)};
+initGL();loadM('bfs');
+
+/* ---------- Interactive Queue & Stack Mini-Steppers ---------- */
+let qArr=['A','B'], qNext=67;
+function renderQ(msg){
+  const el=document.getElementById('qSlots');
+  el.innerHTML='<span class="tag-end">FRONT →</span>'+(qArr.length?qArr.map((x,i)=>`<span class="slot ${i===0?'hi':''}">${x}</span>`).join(''):'<span class="tag-end">(empty)</span>')+'<span class="tag-end">← REAR</span>';
+  document.getElementById('qLog').textContent=msg;
+}
+function qOp(op){
+  if(op==='enq'){if(qArr.length>=8)return renderQ('Queue full (demo cap 8).');const ch=String.fromCharCode(qNext++);qArr.push(ch);renderQ(`Enqueued ${ch} at REAR. Queue = [${qArr.join(', ')}]`);}
+  else if(op==='deq'){if(!qArr.length)return renderQ('Queue empty — nothing to dequeue.');const x=qArr.shift();renderQ(`Dequeued ${x} from FRONT (oldest leaves first). Queue = [${qArr.join(', ')}]`);}
+  else{qArr=['A','B'];qNext=67;renderQ('Reset: A arrived first (FRONT), B arrived second (REAR).');}
+}
+renderQ('Ready: A is at FRONT (leaves first), B is at REAR. Try Enqueue or Dequeue.');
+
+let sArr=['A','B'], sNext=67;
+function renderS(msg){
+  const el=document.getElementById('sSlots');
+  el.innerHTML='<span class="tag-end">BOTTOM →</span>'+(sArr.length?sArr.map((x,i)=>`<span class="slot ${i===sArr.length-1?'hi':''}">${x}</span>`).join(''):'<span class="tag-end">(empty)</span>')+'<span class="tag-end">← TOP</span>';
+  document.getElementById('sLog').textContent=msg;
+}
+function sOp(op){
+  if(op==='push'){if(sArr.length>=8)return renderS('Stack full (demo cap 8).');const ch=String.fromCharCode(sNext++);sArr.push(ch);renderS(`Pushed ${ch} onto TOP. Stack = [${sArr.join(', ')}]`);}
+  else if(op==='pop'){if(!sArr.length)return renderS('Stack empty — nothing to pop.');const x=sArr.pop();renderS(`Popped ${x} from TOP (newest leaves first — LIFO). Stack = [${sArr.join(', ')}]`);}
+  else{sArr=['A','B'];sNext=67;renderS('Reset: A at BOTTOM, B at TOP.');}
+}
+renderS('Ready: B is on TOP (removed first under LIFO). Try Push or Pop.');
+</script>
+</body>
+</html>
