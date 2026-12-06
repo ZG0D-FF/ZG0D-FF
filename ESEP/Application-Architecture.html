@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application Architecture · Study Material</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<style>
+  :root{
+    --bg:#f5f5f7; --card:#ffffff; --ink:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea;
+    --blue:#0071e3; --soft:#eef5fe; --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  nav{position:sticky;top:0;z-index:20;backdrop-filter:saturate(180%) blur(20px);
+    background:rgba(245,245,247,.78);border-bottom:1px solid var(--line)}
+  nav .in{max-width:980px;margin:0 auto;padding:12px 24px;display:flex;gap:22px;align-items:center;overflow-x:auto;white-space:nowrap}
+  nav b{font-weight:600;font-size:14px}
+  nav a{color:var(--muted);text-decoration:none;font-size:13px}
+  nav a:hover{color:var(--ink)}
+  header{max-width:980px;margin:0 auto;padding:96px 24px 40px;text-align:center}
+  header small{color:var(--blue);font-weight:600;letter-spacing:.04em;font-size:13px}
+  header h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.03em;line-height:1.05;margin:12px 0 16px;font-weight:700}
+  header p{color:var(--muted);font-size:19px;max-width:620px;margin:0 auto}
+  main{max-width:980px;margin:0 auto;padding:0 24px 120px}
+  section{background:var(--card);border-radius:var(--radius);padding:44px;margin-top:28px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.04)}
+  .num{color:var(--blue);font-weight:600;font-size:13px;letter-spacing:.06em}
+  h2{font-size:32px;letter-spacing:-.02em;margin:6px 0 14px;font-weight:650}
+  h3{font-size:17px;margin:26px 0 8px;font-weight:600}
+  p,li{font-size:17px;color:#3a3a3c}
+  ul{padding-left:20px}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  .tip{background:var(--soft);border-radius:14px;padding:14px 18px;font-size:15px;color:#1c3d63;margin:16px 0}
+  .stage{margin-top:28px;border-radius:18px;background:var(--bg);overflow:hidden;position:relative}
+  .stage canvas{width:100%;height:380px;display:block;outline:none;touch-action:none}
+  .stagebar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-top:1px solid var(--line);background:#fafafc}
+  .stagebar button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:7px 14px;border-radius:999px;cursor:pointer;transition:.18s}
+  .stagebar button:hover{border-color:#c7c7cc}
+  .stagebar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .cap{padding:12px 18px 16px;font-size:14px;color:var(--muted);background:#fafafc}
+  .cap b{color:var(--ink);font-weight:600}
+  .hint{position:absolute;right:14px;top:12px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.8);
+    padding:4px 10px;border-radius:999px;pointer-events:none}
+  .refs{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+  .refs a{color:var(--blue);text-decoration:none}
+  .refs a:hover{text-decoration:underline}
+  .refs div{margin:4px 0}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 24px 60px}
+  @media(max-width:640px){section{padding:26px}h2{font-size:26px}.stage canvas{height:300px}}
+</style>
+</head>
+<body>
+
+<nav><div class="in">
+  <b>Architecture</b>
+  <a href="#s1">1 · Foundations</a>
+  <a href="#s2">2 · Styles</a>
+  <a href="#s3">3 · MVC &amp; Observer</a>
+  <a href="#s4">4 · Principles</a>
+  <a href="#s5">5 · Scalability</a>
+  <a href="#s6">6 · Reliability</a>
+  <a href="#s7">7 · REST</a>
+  <a href="#s8">8 · Communication</a>
+  <a href="#s9">9 · Security</a>
+</div></nav>
+
+<header>
+  <small>STUDY MATERIAL · COMPLETE</small>
+  <h1>Application<br>Architecture</h1>
+  <p>Calm, interactive notes. Drag any 3D scene to orbit it, scroll to zoom.</p>
+</header>
+
+<main>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+  <a href="../notes.html" style="text-decoration:none;color:#0071e3;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:#eef4fc;border:1px solid #d2d2d7;">🪐 Jarvis Hub</a>
+  <a href="Application-Architecture.html" style="text-decoration:none;color:#5e5ce6;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(94,92,230,0.1);border:1px solid rgba(94,92,230,0.25);">🏗️ App Architecture</a>
+  <a href="statement-assumption.html" style="text-decoration:none;color:#32ade6;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(50,173,230,0.12);border:1px solid rgba(50,173,230,0.3);">🧠 Statement &amp; Assumption</a>
+  <a href="graph_traversal_master.html" style="text-decoration:none;color:#10b981;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);">🕸️ DSA Graphs Master</a>
+  <a href="gre_essay_blueprint.html" style="text-decoration:none;color:#f59e0b;font-size:13px;font-weight:600;padding:5px 14px;border-radius:980px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);">✍️ ESEP-V GRE &amp; Pro</a>
+</div>
+
+<!-- ============ SECTION 1 ============ -->
+<section id="s1">
+  <div class="num">01</div>
+  <h2>What architecture is, and how to choose it</h2>
+  <p>Application architecture defines the overall structure and interaction of an application: its <b>components</b> and how they <b>communicate</b>. It is not only the user interface, database queries or employee records.</p>
+  <p>When selecting an architecture, weigh these together:</p>
+  <ul>
+    <li>Business requirements</li>
+    <li>Scalability</li>
+    <li>Maintainability</li>
+    <li>Security</li>
+    <li>Performance</li>
+  </ul>
+  <div class="tip">The international standard ISO/IEC/IEEE 42010 frames architecture in the same terms: a system's elements, their relationships, and the principles guiding its design and evolution.</div>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c1"></canvas>
+    <div class="cap"><b>Components + communication.</b> Each block is a component; each line is a communication path; moving dots are messages. The structure, not any single block, is the architecture.</div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· <a href="https://www.iso.org/standard/74393.html" target="_blank" rel="noopener">ISO/IEC/IEEE 42010:2022, Architecture description</a></div>
+    <div>· <a href="https://www.iso.org/standard/78176.html" target="_blank" rel="noopener">ISO/IEC 25010, Product quality model</a> (maintainability, security, performance efficiency)</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 2 ============ -->
+<section id="s2">
+  <div class="num">02</div>
+  <h2>Architectural styles</h2>
+  <table>
+    <tr><th>Style</th><th>Key idea</th><th>Remember</th></tr>
+    <tr><td><b>Monolithic</b></td><td>All major components packaged and deployed as a single unit</td><td>Opposite of microservices</td></tr>
+    <tr><td><b>Three-tier / layered</b></td><td>Separates presentation, business logic and data (data access) layers</td><td>Presentation layer interacts with users</td></tr>
+    <tr><td><b>Microservices</b></td><td>Small, independently deployable services, each a business capability</td><td>Benefit: independent development and deployment</td></tr>
+    <tr><td><b>Event-driven</b></td><td>Processing is triggered by an event</td><td>Suits applications that react to events</td></tr>
+    <tr><td><b>Shared database</b></td><td>One database used by multiple application components</td><td>Tight data-level coupling</td></tr>
+    <tr><td><b>Serverless</b></td><td>Cloud provider manages the server infrastructure; code runs in response to events or requests</td><td>Example: AWS Lambda</td></tr>
+  </table>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c2"></canvas>
+    <div class="stagebar" id="styleBar">
+      <button data-s="mono" class="on">Monolithic</button>
+      <button data-s="tier">Three-tier</button>
+      <button data-s="micro">Microservices</button>
+      <button data-s="event">Event-driven</button>
+      <button data-s="shared">Shared database</button>
+      <button data-s="serverless">Serverless</button>
+    </div>
+    <div class="cap" id="styleCap"></div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· <a href="https://martinfowler.com/articles/microservices.html" target="_blank" rel="noopener">Lewis &amp; Fowler, "Microservices" (2014)</a></div>
+    <div>· <a href="https://martinfowler.com/bliki/MonolithFirst.html" target="_blank" rel="noopener">Fowler, "Monolith First"</a></div>
+    <div>· <a href="https://martinfowler.com/bliki/PresentationDomainDataLayering.html" target="_blank" rel="noopener">Fowler, "Presentation Domain Data Layering"</a> (three-layer separation)</div>
+    <div>· <a href="https://martinfowler.com/articles/201701-event-driven.html" target="_blank" rel="noopener">Fowler, "What do you mean by Event-Driven?"</a></div>
+    <div>· Hohpe &amp; Woolf, <i>Enterprise Integration Patterns</i> (2003), "Shared Database" pattern</div>
+    <div>· <a href="https://docs.aws.amazon.com/lambda/latest/dg/welcome.html" target="_blank" rel="noopener">AWS Lambda Developer Guide</a></div>
+  </div>
+</section>
+
+<!-- ============ SECTION 3 ============ -->
+<section id="s3">
+  <div class="num">03</div>
+  <h2>MVC and the Observer pattern</h2>
+  <ul>
+    <li><b>Model</b> = application data and business-related state.</li>
+    <li><b>View</b> = what the user sees (displays pages).</li>
+    <li><b>Controller</b> = handles user interaction and input.</li>
+    <li><b>Main objective of MVC:</b> separate application concerns.</li>
+    <li><b>Observer pattern:</b> an object notifies multiple dependent objects when its state changes.</li>
+  </ul>
+  <div class="tip">History: MVC was formulated by Trygve Reenskaug at Xerox PARC in 1978–79 for Smalltalk. The Observer pattern is catalogued among the behavioural patterns in the Gang of Four book (1994).</div>
+
+  <h3>MVC flow</h3>
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c3"></canvas>
+    <div class="stagebar"><button id="mvcGo" class="on">Replay interaction</button></div>
+    <div class="cap"><b>Order of events.</b> User input goes to the Controller, which updates the Model. The View then reads the Model and renders for the user.</div>
+  </div>
+
+  <h3>Observer pattern</h3>
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c4"></canvas>
+    <div class="stagebar"><button id="obsGo" class="on">Change subject state</button></div>
+    <div class="cap"><b>One-to-many notification.</b> When the subject's state changes, every registered observer is notified and updates itself.</div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· <a href="https://folk.uio.no/trygver/themes/mvc/mvc-index.html" target="_blank" rel="noopener">Trygve Reenskaug, MVC notes (University of Oslo)</a></div>
+    <div>· Krasner &amp; Pope, "A Cookbook for Using the Model-View-Controller User Interface Paradigm in Smalltalk-80", <i>JOOP</i>, 1988</div>
+    <div>· Gamma, Helm, Johnson &amp; Vlissides, <i>Design Patterns</i>, Addison-Wesley, 1994 (Observer)</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 4 ============ -->
+<section id="s4">
+  <div class="num">04</div>
+  <h2>Design principles</h2>
+  <ul>
+    <li><b>Loose coupling</b> = components have minimal dependencies on each other. This is the good principle. High coupling is bad.</li>
+    <li><b>High cohesion</b> = a component's responsibilities are closely related. Low cohesion (unrelated tasks) is bad.</li>
+    <li><b>Single Responsibility Principle</b> = keep each component focused on one responsibility.</li>
+  </ul>
+  <div class="tip">Coupling and cohesion were introduced as measures of design quality by Stevens, Myers and Constantine in "Structured Design" (IBM Systems Journal, 1974). The Single Responsibility Principle was popularised by Robert C. Martin.</div>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c5"></canvas>
+    <div class="stagebar" id="desBar">
+      <button data-m="loose" class="on">Loose coupling</button>
+      <button data-m="high">High coupling</button>
+      <button data-m="coh">High cohesion</button>
+      <button data-m="low">Low cohesion</button>
+      <button data-m="srp">Single responsibility</button>
+    </div>
+    <div class="cap" id="desCap"></div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· Stevens, Myers &amp; Constantine, "Structured Design", <i>IBM Systems Journal</i> 13(2), 1974</div>
+    <div>· Martin, <i>Agile Software Development: Principles, Patterns, and Practices</i>, Prentice Hall, 2003 (Single Responsibility Principle)</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 5 ============ -->
+<section id="s5">
+  <div class="num">05</div>
+  <h2>Scalability and performance</h2>
+  <p><b>Scalability</b> is the ability to handle increasing workload effectively.</p>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td><b>Horizontal scaling</b></td><td>Adding more instances or servers</td></tr>
+    <tr><td><b>Vertical scaling</b></td><td>Increasing resources of an existing server (more CPU or memory)</td></tr>
+    <tr><td><b>Load balancing</b></td><td>Distributing incoming requests across multiple servers. The component doing it is the <b>load balancer</b></td></tr>
+    <tr><td><b>API Gateway</b></td><td>Receives client requests and forwards them to the appropriate backend services</td></tr>
+    <tr><td><b>Caching</b></td><td>Stores frequently accessed data for faster retrieval. Redis is a common in-memory cache</td></tr>
+  </table>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c6"></canvas>
+    <div class="stagebar" id="scaleBar">
+      <button data-m="vert" class="on">Vertical scaling</button>
+      <button data-m="horiz">Horizontal scaling</button>
+      <button data-m="lb">Load balancer</button>
+      <button data-m="gw">API Gateway</button>
+      <button data-m="cache">Caching</button>
+    </div>
+    <div class="cap" id="scaleCap"></div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· Bondi, "Characteristics of Scalability and Their Impact on Performance", <i>Proc. 2nd Int. Workshop on Software and Performance (WOSP)</i>, ACM, 2000</div>
+    <div>· <a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside" target="_blank" rel="noopener">Microsoft Azure Architecture Center, Cache-Aside pattern</a></div>
+    <div>· <a href="https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway" target="_blank" rel="noopener">Microsoft Azure Architecture Center, API gateways</a></div>
+    <div>· <a href="https://redis.io/docs/latest/" target="_blank" rel="noopener">Redis documentation</a> (in-memory data store)</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 6 ============ -->
+<section id="s6">
+  <div class="num">06</div>
+  <h2>Reliability</h2>
+  <ul>
+    <li><b>Fault tolerance</b> = ability to continue operating despite certain failures. It does <i>not</i> mean preventing every error.</li>
+    <li><b>Redundancy</b> = keeping duplicate or alternative resources to improve availability.</li>
+  </ul>
+  <div class="tip">The IEEE Transactions on Dependable and Secure Computing taxonomy by Avižienis et al. (2004) treats fault tolerance as delivering correct service despite faults, with redundancy as the usual means.</div>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c7"></canvas>
+    <div class="stagebar">
+      <button id="failBtn" class="on">Fail a server</button>
+      <button id="healBtn">Restore all</button>
+    </div>
+    <div class="cap" id="relCap"><b>Redundancy in action.</b> Three identical servers sit behind a load balancer. All are healthy.</div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· Avižienis, Laprie, Randell &amp; Landwehr, "Basic Concepts and Taxonomy of Dependable and Secure Computing", <i>IEEE Trans. Dependable and Secure Computing</i> 1(1), 2004</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 7 ============ -->
+<section id="s7">
+  <div class="num">07</div>
+  <h2>REST and HTTP methods</h2>
+  <p><b>REST</b> is an architectural style for designing APIs and distributed systems.</p>
+  <table>
+    <tr><th>Method</th><th>Use</th></tr>
+    <tr><td><b>GET</b></td><td>Retrieve data</td></tr>
+    <tr><td><b>POST</b></td><td>Create a new resource</td></tr>
+    <tr><td><b>DELETE</b></td><td>Remove a resource</td></tr>
+  </table>
+  <div class="tip">REST was defined by Roy Fielding in his 2000 doctoral dissertation. The HTTP methods are specified in RFC 9110, "HTTP Semantics".</div>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c8"></canvas>
+    <div class="stagebar" id="restBar">
+      <button data-m="get" class="on">GET</button>
+      <button data-m="post">POST</button>
+      <button data-m="del">DELETE</button>
+    </div>
+    <div class="cap" id="restCap"></div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· <a href="https://ics.uci.edu/~fielding/pubs/dissertation/top.htm" target="_blank" rel="noopener">Fielding, "Architectural Styles and the Design of Network-based Software Architectures", UC Irvine, 2000</a></div>
+    <div>· <a href="https://www.rfc-editor.org/rfc/rfc9110" target="_blank" rel="noopener">RFC 9110, HTTP Semantics (IETF, 2022)</a></div>
+  </div>
+</section>
+
+<!-- ============ SECTION 8 ============ -->
+<section id="s8">
+  <div class="num">08</div>
+  <h2>Microservices communication</h2>
+  <ul>
+    <li><b>Service discovery</b> = finding and identifying available service instances.</li>
+    <li><b>Message broker</b> = facilitates communication between distributed components. Example: Apache Kafka.</li>
+    <li><b>Asynchronous communication</b> = the sender continues without waiting for immediate processing.</li>
+    <li><b>Message queue</b> = decouples producers and consumers and helps handle traffic spikes.</li>
+    <li><b>Circuit Breaker pattern</b> = handles repeated failures in remote service calls.</li>
+  </ul>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c9"></canvas>
+    <div class="stagebar" id="commBar">
+      <button data-m="disc" class="on">Service discovery</button>
+      <button data-m="broker">Message broker</button>
+      <button data-m="async">Asynchronous</button>
+      <button data-m="queue">Message queue</button>
+      <button data-m="breaker">Circuit breaker</button>
+    </div>
+    <div class="cap" id="commCap"></div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· <a href="https://microservices.io/patterns/server-side-discovery.html" target="_blank" rel="noopener">Richardson, microservices.io, Service discovery patterns</a></div>
+    <div>· <a href="https://kafka.apache.org/documentation/" target="_blank" rel="noopener">Apache Kafka documentation</a>; Kreps, Narkhede &amp; Rao, "Kafka: a Distributed Messaging System for Log Processing", NetDB, 2011</div>
+    <div>· <a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling" target="_blank" rel="noopener">Azure Architecture Center, Queue-Based Load Leveling pattern</a></div>
+    <div>· <a href="https://martinfowler.com/bliki/CircuitBreaker.html" target="_blank" rel="noopener">Fowler, "CircuitBreaker"</a>; Nygard, <i>Release It!</i>, Pragmatic Bookshelf, 2007</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 9 ============ -->
+<section id="s9">
+  <div class="num">09</div>
+  <h2>Security</h2>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td><b>Authentication</b></td><td>Verifies the identity of a user (<i>who you are</i>)</td></tr>
+    <tr><td><b>Authorization</b></td><td>Determines what an authenticated user is permitted to access (<i>what you may do</i>)</td></tr>
+  </table>
+  <div class="tip">Order matters: a system first authenticates (who is this?), then authorizes (is this person allowed?). In HTTP, a failed identity check is typically 401, and a failed permission check is 403 (RFC 9110).</div>
+
+  <div class="stage">
+    <div class="hint">drag to orbit</div>
+    <canvas id="c10"></canvas>
+    <div class="stagebar" id="secBar">
+      <button data-m="admin" class="on">Authenticated admin</button>
+      <button data-m="user">Authenticated regular user</button>
+      <button data-m="anon">Unauthenticated visitor</button>
+    </div>
+    <div class="cap" id="secCap"></div>
+  </div>
+
+  <div class="refs">
+    <div>Sources</div>
+    <div>· <a href="https://pages.nist.gov/800-63-3/" target="_blank" rel="noopener">NIST SP 800-63, Digital Identity Guidelines</a></div>
+    <div>· <a href="https://owasp.org/Top10/A01_2021-Broken_Access_Control/" target="_blank" rel="noopener">OWASP Top 10: A01 Broken Access Control</a></div>
+    <div>· <a href="https://www.rfc-editor.org/rfc/rfc9110" target="_blank" rel="noopener">RFC 9110, HTTP Semantics</a> (401 and 403 status codes)</div>
+  </div>
+</section>
+
+</main>
+<footer>Complete · Sections 1–9</footer>
+
+<script>
+/* ---------- shared helpers ---------- */
+const V3 = (x,y,z)=>new BABYLON.Vector3(x,y,z);
+const C3 = h=>BABYLON.Color3.FromHexString(h);
+const PAL = {blue:"#0071e3",green:"#34c759",orange:"#ff9f0a",purple:"#af52de",pink:"#ff375f",teal:"#30b0c7",gray:"#8e8e93"};
+
+function makeScene(canvasId, build){
+  const canvas = document.getElementById(canvasId);
+  const engine = new BABYLON.Engine(canvas, true, {antialias:true});
+  const scene = new BABYLON.Scene(engine);
+  scene.clearColor = new BABYLON.Color4(0.961,0.961,0.969,1);
+  const cam = new BABYLON.ArcRotateCamera("cam", -Math.PI/2.4, Math.PI/2.7, 14, V3(0,0,0), scene);
+  cam.attachControl(canvas, true);
+  cam.wheelPrecision = 40; cam.lowerRadiusLimit = 6; cam.upperRadiusLimit = 26;
+  cam.panningSensibility = 0;
+  const hemi = new BABYLON.HemisphericLight("h", V3(0,1,0.3), scene); hemi.intensity = 0.95;
+  const dir = new BABYLON.DirectionalLight("d", V3(-0.5,-1,-0.6), scene); dir.intensity = 0.4;
+  const ctx = {engine,scene,cam,pulses:[],root:null,timers:[]};
+  scene.onBeforeRenderObservable.add(()=>{
+    const dt = engine.getDeltaTime()/1000;
+    ctx.pulses.forEach(p=>p.step(dt));
+  });
+  build(ctx);
+  let visible = false;
+  new IntersectionObserver(es=>{visible = es[0].isIntersecting;}).observe(canvas);
+  engine.runRenderLoop(()=>{ if(visible) scene.render(); });
+  window.addEventListener("resize",()=>engine.resize());
+  return ctx;
+}
+
+function mat(scene,hex,alpha=1){
+  const m = new BABYLON.StandardMaterial("m",scene);
+  m.diffuseColor = C3(hex); m.specularColor = new BABYLON.Color3(.15,.15,.15);
+  m.alpha = alpha; return m;
+}
+
+function label(scene,text,pos,parent,w=3,fs=64,color="#1d1d1f"){
+  const h = w/4;
+  const plane = BABYLON.MeshBuilder.CreatePlane("lbl",{width:w,height:h},scene);
+  plane.position = pos; plane.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+  plane.isPickable = false;
+  if(parent) plane.parent = parent;
+  const dt = new BABYLON.DynamicTexture("t",{width:512,height:128},scene,true);
+  dt.hasAlpha = true;
+  const c = dt.getContext(); c.clearRect(0,0,512,128);
+  c.font = "600 "+fs+"px -apple-system, 'SF Pro Text', Helvetica, Arial, sans-serif";
+  c.fillStyle = color; c.textAlign="center"; c.textBaseline="middle";
+  c.fillText(text,256,64); dt.update();
+  const m = new BABYLON.StandardMaterial("lm",scene);
+  m.diffuseTexture = dt; m.diffuseTexture.hasAlpha = true; m.useAlphaFromDiffuseTexture = true;
+  m.emissiveColor = new BABYLON.Color3(1,1,1); m.disableLighting = true; m.backFaceCulling = false;
+  plane.material = m; return plane;
+}
+
+function box(scene,parent,pos,size,hex,alpha=1,name=""){
+  const b = BABYLON.MeshBuilder.CreateBox("b",{width:size[0],height:size[1],depth:size[2]},scene);
+  b.position = pos; b.material = mat(scene,hex,alpha); b.parent = parent;
+  if(name) label(scene,name,V3(pos.x,pos.y+size[1]/2+0.55,pos.z),parent,2.6);
+  return b;
+}
+function cyl(scene,parent,pos,d,h,hex,alpha=1){
+  const c = BABYLON.MeshBuilder.CreateCylinder("c",{diameter:d,height:h,tessellation:32},scene);
+  c.position = pos; c.material = mat(scene,hex,alpha); c.parent = parent; return c;
+}
+function link(scene,parent,a,b,hex="#c7c7cc"){
+  const l = BABYLON.MeshBuilder.CreateTube("l",{path:[a,b],radius:0.04,tessellation:8},scene);
+  l.material = mat(scene,hex); l.parent = parent; l.isPickable=false; return l;
+}
+function pulse(ctx,parent,path,hex,speed=1.2,delay=0){
+  const s = BABYLON.MeshBuilder.CreateSphere("p",{diameter:0.28,segments:12},ctx.scene);
+  const m = mat(ctx.scene,hex); m.emissiveColor = C3(hex).scale(0.6); s.material = m; s.parent = parent;
+  let seg=0,t=-delay;
+  const step = dt=>{
+    t += dt*speed;
+    if(t<0){s.isVisible=false;return;}
+    s.isVisible=true;
+    if(t>=1){t=0;seg=(seg+1)%(path.length-1);}
+    s.position = BABYLON.Vector3.Lerp(path[seg],path[seg+1],t);
+  };
+  ctx.pulses.push({step}); return s;
+}
+function spin(ctx,speed=0.05){
+  ctx.scene.onBeforeRenderObservable.add(()=>{
+    if(ctx.cam.inertialAlphaOffset===0 && !ctx.userDrag) ctx.cam.alpha += speed*ctx.engine.getDeltaTime()/1000;
+  });
+}
+function newRoot(ctx){
+  if(ctx.root){ctx.root.dispose(false,true);} 
+  ctx.pulses.length = 0;
+  ctx.root = new BABYLON.TransformNode("root",ctx.scene);
+  return ctx.root;
+}
+
+/* ---------- Scene 1: components + communication ---------- */
+makeScene("c1",ctx=>{
+  const {scene}=ctx; const r=newRoot(ctx);
+  const nodes = {
+    ui:  {p:V3(-5,0.8,0),  c:PAL.blue,   n:"User Interface"},
+    api: {p:V3(-1.5,0,0),  c:PAL.purple, n:"Business Logic"},
+    auth:{p:V3(-1.5,2.8,-2),c:PAL.orange,n:"Security"},
+    db:  {p:V3(2.5,0,0),   c:PAL.green,  n:"Data Store"},
+    ext: {p:V3(2.5,2.4,2.2),c:PAL.teal,  n:"External Service"}
+  };
+  for(const k in nodes){const n=nodes[k]; n.m=box(scene,r,n.p,[1.7,1.1,1.7],n.c,1,n.n);}
+  const edges=[["ui","api"],["api","db"],["api","auth"],["api","ext"]];
+  edges.forEach(([a,b],i)=>{
+    link(scene,r,nodes[a].p,nodes[b].p);
+    pulse(ctx,r,[nodes[a].p,nodes[b].p,nodes[a].p],"#1d1d1f",0.55,i*0.35);
+  });
+  ctx.cam.radius=15; ctx.cam.beta=1.15; spin(ctx,0.08);
+});
+
+/* ---------- Scene 2: architectural styles ---------- */
+const STYLE_TEXT = {
+  mono:"<b>Monolithic.</b> UI, business logic and data access are built, packaged and deployed together as one unit.",
+  tier:"<b>Three-tier / layered.</b> Presentation, business logic and data access are separated into layers. The presentation layer interacts with users.",
+  micro:"<b>Microservices.</b> Small services, each a business capability, can be developed and deployed independently, usually behind an API gateway.",
+  event:"<b>Event-driven.</b> Producers publish events; consumers react to them. Processing is triggered by an event.",
+  shared:"<b>Shared database.</b> Several components read and write one database, which couples them through the data schema.",
+  serverless:"<b>Serverless.</b> The cloud provider manages servers; your code (e.g. AWS Lambda functions) runs in response to events or requests."
+};
+const styleCtx = makeScene("c2",ctx=>{ ctx.build = s=>buildStyle(ctx,s); ctx.build("mono"); spin(ctx,0.06); });
+function buildStyle(ctx,s){
+  const {scene}=ctx; const r=newRoot(ctx);
+  ctx.cam.radius=15; ctx.cam.beta=1.15;
+  if(s==="mono"){
+    box(scene,r,V3(0,0,0),[7,4.4,4],"#8e8e93",0.18);
+    box(scene,r,V3(-2,1.2,0),[2,1,2],PAL.blue,1,"UI");
+    box(scene,r,V3(2,1.2,0),[2,1,2],PAL.purple,1,"Logic");
+    box(scene,r,V3(0,-1,0),[2,1,2],PAL.green,1,"Data access");
+    label(scene,"Single deployable unit",V3(0,3.3,0),r,4.2,60,"#6e6e73");
+    pulse(ctx,r,[V3(-2,1.2,0),V3(2,1.2,0),V3(0,-1,0),V3(-2,1.2,0)],"#1d1d1f",0.6);
+  }
+  if(s==="tier"){
+    const ys=[2.2,0,-2.2], cols=[PAL.blue,PAL.purple,PAL.green], ns=["Presentation","Business logic","Data access"];
+    ys.forEach((y,i)=>box(scene,r,V3(0,y,0),[6,0.9,3],cols[i],1,ns[i]));
+    pulse(ctx,r,[V3(0,2.2,0),V3(0,0,0),V3(0,-2.2,0),V3(0,0,0),V3(0,2.2,0)],"#1d1d1f",0.6);
+    link(scene,r,V3(0,2.2,0),V3(0,-2.2,0));
+  }
+  if(s==="micro"){
+    box(scene,r,V3(-5,0,0),[1.4,1,1.4],PAL.gray,1,"API Gateway");
+    const names=["Orders","Users","Payments","Catalog"], cols=[PAL.blue,PAL.purple,PAL.orange,PAL.teal];
+    names.forEach((n,i)=>{
+      const z=(i-1.5)*2.8, p=V3(0,0,z);
+      box(scene,r,p,[1.5,1,1.5],cols[i],1,n);
+      const d=V3(3.8,0,z); cyl(scene,r,d,1,0.9,PAL.green);
+      link(scene,r,V3(-5,0,0),p); link(scene,r,p,d);
+      pulse(ctx,r,[V3(-5,0,0),p,d,p,V3(-5,0,0)],"#1d1d1f",0.4,i*0.3);
+    });
+    label(scene,"own database per service",V3(3.8,1.5,0),r,4,56,"#6e6e73");
+  }
+  if(s==="event"){
+    const bus=cyl(scene,r,V3(0,0,0),1.3,7,PAL.orange); bus.rotation.z=Math.PI/2;
+    label(scene,"Event bus",V3(0,1.4,0),r,2.6);
+    const prod=V3(-5.5,0,0); box(scene,r,prod,[1.5,1,1.5],PAL.blue,1,"Producer");
+    link(scene,r,prod,V3(-3.5,0,0));
+    pulse(ctx,r,[prod,V3(0,0,0)],"#1d1d1f",0.5);
+    [["Email",2.6],["Inventory",0],["Analytics",-2.6]].forEach(([n,z],i)=>{
+      const c=V3(5,0,z); box(scene,r,c,[1.5,1,1.5],[PAL.purple,PAL.green,PAL.teal][i],1,n);
+      link(scene,r,V3(3.5,0,0),c);
+      pulse(ctx,r,[V3(0,0,0),V3(3.5,0,0),c],"#ff375f",0.5,0.9+i*0.15);
+    });
+  }
+  if(s==="shared"){
+    cyl(scene,r,V3(0,-1.2,0),2.4,1.6,PAL.green); label(scene,"Shared database",V3(0,0.1,0),r,3.2);
+    [[-4,PAL.blue,"Billing"],[0,PAL.purple,"Orders"],[4,PAL.orange,"Reports"]].forEach(([x,c,n],i)=>{
+      const p=V3(x,2.6,i===1?0:-0.01); box(scene,r,p,[1.7,1,1.7],c,1,n);
+      link(scene,r,p,V3(0,-1.2,0));
+      pulse(ctx,r,[p,V3(0,-1.2,0),p],"#1d1d1f",0.5,i*0.3);
+    });
+  }
+  if(s==="serverless"){
+    box(scene,r,V3(0,0,0),[9,3.6,4],"#8e8e93",0.14);
+    label(scene,"Cloud provider manages servers",V3(0,2.6,0),r,5,56,"#6e6e73");
+    const cl=V3(-6.5,0,0); box(scene,r,cl,[1.4,1,1.4],PAL.blue,1,"Client");
+    const gw=V3(-3.2,0,0); box(scene,r,gw,[1.2,1,1.2],PAL.gray,1,"API / event");
+    link(scene,r,cl,gw);
+    pulse(ctx,r,[cl,gw],"#1d1d1f",0.5);
+    [-1.6,0,1.6].forEach((z,i)=>{
+      const f=V3(0.5,0,z);
+      const sp=BABYLON.MeshBuilder.CreateSphere("fn",{diameter:1.1},scene);
+      sp.position=f; sp.parent=r; const m=mat(scene,PAL.purple); m.emissiveColor=C3(PAL.purple).scale(.3); sp.material=m;
+      label(scene,"λ function",V3(0.5,0.95,z),r,2.2,52);
+      link(scene,r,gw,f);
+      const d=V3(3.4,0,z); cyl(scene,r,d,0.9,0.8,PAL.green); link(scene,r,f,d);
+      pulse(ctx,r,[gw,f,d],"#ff375f",0.5,0.4+i*0.3);
+    });
+  }
+  document.getElementById("styleCap").innerHTML = STYLE_TEXT[s];
+}
+document.getElementById("styleCap").innerHTML = STYLE_TEXT.mono;
+document.querySelectorAll("#styleBar button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#styleBar button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); styleCtx.build(b.dataset.s);
+}));
+
+/* ---------- Scene 3: MVC ---------- */
+const mvc = makeScene("c3",ctx=>{
+  const {scene}=ctx; const r=newRoot(ctx);
+  const user=V3(-6,0,0), con=V3(-2,0,0), mod=V3(2,2,0), view=V3(2,-2,0);
+  box(scene,r,user,[1.4,1.4,1.4],PAL.gray,1,"User");
+  box(scene,r,con,[1.8,1.1,1.8],PAL.orange,1,"Controller");
+  box(scene,r,mod,[1.8,1.1,1.8],PAL.green,1,"Model");
+  box(scene,r,view,[1.8,1.1,1.8],PAL.blue,1,"View");
+  [[user,con],[con,mod],[mod,view],[view,user]].forEach(([a,b])=>link(scene,r,a,b));
+  ctx.cam.radius=16; ctx.cam.beta=1.2; spin(ctx,0.05);
+  ctx.run=()=>{
+    ctx.pulses.length=0;
+    pulse(ctx,r,[user,con],"#ff9f0a",0.45,0);
+    pulse(ctx,r,[con,mod],"#34c759",0.45,1.4);
+    pulse(ctx,r,[mod,view],"#0071e3",0.45,2.8);
+    pulse(ctx,r,[view,user],"#0071e3",0.45,4.2);
+    ctx.pulses.forEach((p,i)=>{const o=p.step; let started=false; p.step=dt=>{o(dt);};});
+  };
+  ctx.run();
+});
+document.getElementById("mvcGo").addEventListener("click",()=>{
+  mvc.root.getChildMeshes().filter(m=>m.name==="p").forEach(m=>m.dispose());
+  mvc.run();
+});
+
+/* ---------- Scene 4: Observer ---------- */
+const obs = makeScene("c4",ctx=>{
+  const {scene}=ctx; const r=newRoot(ctx);
+  const subj=V3(-4,0,0);
+  const sb=box(scene,r,subj,[2,1.4,2],PAL.orange,1,"Subject");
+  ctx.sb=sb;
+  const obsPos=[V3(3,2.6,0),V3(3,0,0),V3(3,-2.6,0)], cols=[PAL.blue,PAL.purple,PAL.teal];
+  ctx.obsMeshes=obsPos.map((p,i)=>{ link(scene,r,subj,p,"#d1d1d6"); return box(scene,r,p,[1.6,1.1,1.6],cols[i],1,"Observer "+(i+1)); });
+  ctx.obsPos=obsPos; ctx.subj=subj; ctx.root=r;
+  ctx.cam.radius=15; ctx.cam.beta=1.2; spin(ctx,0.05);
+  ctx.fire=()=>{
+    ctx.pulses.length=0;
+    ctx.root.getChildMeshes().filter(m=>m.name==="p").forEach(m=>m.dispose());
+    const base=sb.material.diffuseColor.clone();
+    let t=0; const o=ctx.scene.onBeforeRenderObservable.add(()=>{
+      t+=ctx.engine.getDeltaTime()/1000; const k=Math.max(0,1-t*1.5);
+      sb.scaling.setAll(1+0.2*k);
+      if(t>0.8){sb.scaling.setAll(1);ctx.scene.onBeforeRenderObservable.remove(o);}
+    });
+    obsPos.forEach((p,i)=>pulse(ctx,ctx.root,[subj,p],"#ff375f",0.7,0.3+i*0.05));
+    ctx.obsMeshes.forEach((m,i)=>{
+      setTimeout(()=>{ let t2=0; const o2=ctx.scene.onBeforeRenderObservable.add(()=>{
+        t2+=ctx.engine.getDeltaTime()/1000; const k=Math.max(0,1-t2*1.5);
+        m.scaling.setAll(1+0.25*k);
+        if(t2>0.8){m.scaling.setAll(1);ctx.scene.onBeforeRenderObservable.remove(o2);}
+      });},1500);
+    });
+  };
+});
+document.getElementById("obsGo").addEventListener("click",()=>obs.fire());
+
+/* ====================== BATCH 2 SCENES ====================== */
+
+/* ---------- Scene 5: coupling, cohesion, SRP ---------- */
+const DES_TEXT = {
+  loose:"<b>Loose coupling (good).</b> Each component depends on as few others as possible, so one can change without breaking the rest.",
+  high:"<b>High coupling (bad).</b> Every component depends on every other. A change anywhere can ripple everywhere.",
+  coh:"<b>High cohesion (good).</b> Everything inside the module serves one closely related purpose (here, all order-related).",
+  low:"<b>Low cohesion (bad).</b> The module mixes unrelated tasks (email, tax, logging, UI), so it is hard to understand and reuse.",
+  srp:"<b>Single Responsibility.</b> Each component has one focus, so there is one reason for it to change."
+};
+function buildDesign(ctx,m){
+  const {scene}=ctx; const r=newRoot(ctx);
+  ctx.cam.radius=15; ctx.cam.beta=1.15;
+  if(m==="loose"||m==="high"){
+    const cols=[PAL.blue,PAL.purple,PAL.orange,PAL.green,PAL.teal];
+    const pts=cols.map((c,i)=>{const a=i*2*Math.PI/5+Math.PI/2;return V3(Math.cos(a)*4,0,Math.sin(a)*4);});
+    pts.forEach((p,i)=>box(scene,r,p,[1.3,1,1.3],cols[i],1,"C"+(i+1)));
+    if(m==="loose"){
+      for(let i=0;i<4;i++){link(scene,r,pts[i],pts[i+1]);}
+      pulse(ctx,r,[pts[0],pts[1],pts[2],pts[3],pts[4]],"#1d1d1f",0.6);
+      label(scene,"minimal dependencies",V3(0,2,0),r,4.2,56,"#6e6e73");
+    }else{
+      for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){
+        link(scene,r,pts[i],pts[j],"#ff375f");
+        pulse(ctx,r,[pts[i],pts[j],pts[i]],"#ff375f",0.5,(i+j)*0.12);
+      }
+      label(scene,"everything depends on everything",V3(0,2,0),r,5.2,52,"#6e6e73");
+    }
+  }
+  if(m==="coh"||m==="low"){
+    box(scene,r,V3(0,0,0),[7,2.4,3.4],"#8e8e93",0.16);
+    const same=(m==="coh");
+    const names=same?["addItem","total","discount","checkout"]:["sendEmail","calcTax","writeLog","drawUI"];
+    const cols=same?[PAL.blue,PAL.blue,PAL.blue,PAL.blue]:[PAL.orange,PAL.pink,PAL.green,PAL.purple];
+    names.forEach((n,i)=>{
+      const p=V3(-2.55+i*1.7,0,0);
+      box(scene,r,p,[1.3,1.3,1.3],cols[i],1);
+      label(scene,n,V3(p.x,1.35,0),r,1.9,50);
+    });
+    label(scene,same?"Order module: related tasks":"Misc module: unrelated tasks",V3(0,2.9,0),r,5.2,56,"#6e6e73");
+    ctx.cam.radius=13;
+  }
+  if(m==="srp"){
+    [["Billing",PAL.blue,-4],["Notifications",PAL.orange,0],["Reporting",PAL.green,4]].forEach(([n,c,x])=>{
+      const p=V3(x,0,0); box(scene,r,p,[2,1.6,2],c,1,n);
+      label(scene,"one job",V3(x,-1.5,0),r,2.2,52,"#6e6e73");
+    });
+  }
+  document.getElementById("desCap").innerHTML=DES_TEXT[m];
+}
+const desCtx=makeScene("c5",ctx=>{ctx.build=m=>buildDesign(ctx,m);ctx.build("loose");spin(ctx,0.06);});
+document.getElementById("desCap").innerHTML=DES_TEXT.loose;
+document.querySelectorAll("#desBar button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#desBar button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); desCtx.build(b.dataset.m);
+}));
+
+/* ---------- Scene 6: scalability ---------- */
+const SCALE_TEXT = {
+  vert:"<b>Vertical scaling.</b> Make one server bigger: more CPU or memory. Simple, but limited by the largest machine available.",
+  horiz:"<b>Horizontal scaling.</b> Add more instances or servers to share the work.",
+  lb:"<b>Load balancer.</b> Distributes incoming requests across multiple servers (here, in rotation).",
+  gw:"<b>API Gateway.</b> Receives client requests and forwards each to the appropriate backend service.",
+  cache:"<b>Caching.</b> Frequently accessed data is stored in fast memory (e.g. Redis). A hit returns quickly; a miss falls through to the database."
+};
+function buildScale(ctx,m){
+  const {scene}=ctx; const r=newRoot(ctx);
+  ctx.cam.radius=15; ctx.cam.beta=1.15;
+  if(m==="vert"){
+    box(scene,r,V3(-3.5,0,0),[1.6,1.6,1.6],PAL.blue,1,"Server");
+    label(scene,"before",V3(-3.5,-1.5,0),r,2,50,"#6e6e73");
+    box(scene,r,V3(3,0.9,0),[3.2,3.2,3.2],PAL.blue,1,"Same server, more CPU + RAM");
+    label(scene,"after",V3(3,-1.5,0),r,2,50,"#6e6e73");
+    pulse(ctx,r,[V3(-2,0,0),V3(1,0,0)],"#1d1d1f",0.5);
+  }
+  if(m==="horiz"){
+    [-6,-3,0,3,6].forEach((x,i)=>{
+      box(scene,r,V3(x,0,0),[1.5,1.5,1.5],i<2?PAL.blue:PAL.teal,i<2?1:0.85,i===0?"Server 1":(i===4?"+ added":""));
+    });
+    label(scene,"identical instances share the work",V3(0,-2.2,0),r,5.5,50,"#6e6e73");
+  }
+  if(m==="lb"){
+    const cl=V3(-6,0,0), lb=V3(-2,0,0);
+    box(scene,r,cl,[1.3,1,1.3],PAL.gray,1,"Clients"); box(scene,r,lb,[1.6,1,1.6],PAL.orange,1,"Load balancer");
+    link(scene,r,cl,lb);
+    pulse(ctx,r,[cl,lb],"#1d1d1f",1.2,0); pulse(ctx,r,[cl,lb],"#1d1d1f",1.2,0.5);
+    [2.6,0,-2.6].forEach((z,i)=>{
+      const s=V3(3,0,z); box(scene,r,s,[1.5,1,1.5],PAL.blue,1,"Server "+(i+1)); link(scene,r,lb,s);
+      pulse(ctx,r,[lb,s],"#ff375f",0.5,i*0.6);
+    });
+  }
+  if(m==="gw"){
+    const cl=V3(-6,0,0), gw=V3(-2.5,0,0);
+    box(scene,r,cl,[1.3,1,1.3],PAL.gray,1,"Client"); box(scene,r,gw,[1.6,1,1.6],PAL.orange,1,"API Gateway");
+    link(scene,r,cl,gw); pulse(ctx,r,[cl,gw],"#1d1d1f",0.8);
+    [["/users",PAL.blue,2.6],["/orders",PAL.purple,0],["/payments",PAL.green,-2.6]].forEach(([n,c,z],i)=>{
+      const s=V3(3,0,z); box(scene,r,s,[1.5,1,1.5],c,1,n); link(scene,r,gw,s);
+      pulse(ctx,r,[gw,s],"#ff375f",0.45,0.8+i*0.5);
+    });
+  }
+  if(m==="cache"){
+    const app=V3(-5,0,0), ca=V3(0,0,2.2), db=V3(5,0,-2.2);
+    box(scene,r,app,[1.6,1.1,1.6],PAL.blue,1,"Application");
+    box(scene,r,ca,[1.6,1.1,1.6],PAL.pink,1,"Cache (e.g. Redis)");
+    cyl(scene,r,db,1.8,1.2,PAL.green); label(scene,"Database",V3(db.x,1.2,db.z),r,2.4);
+    link(scene,r,app,ca); link(scene,r,ca,db,"#d1d1d6"); link(scene,r,app,db,"#d1d1d6");
+    pulse(ctx,r,[app,ca,app],"#34c759",1.1,0);
+    pulse(ctx,r,[app,db,app],"#ff9f0a",0.35,0.8);
+    label(scene,"hit: fast",V3(-2.5,1.3,1.2),r,2,48,"#34c759");
+    label(scene,"miss: slower",V3(0,-1.3,-1.4),r,2.6,48,"#ff9f0a");
+  }
+  document.getElementById("scaleCap").innerHTML=SCALE_TEXT[m];
+}
+const scaleCtx=makeScene("c6",ctx=>{ctx.build=m=>buildScale(ctx,m);ctx.build("vert");spin(ctx,0.05);});
+document.getElementById("scaleCap").innerHTML=SCALE_TEXT.vert;
+document.querySelectorAll("#scaleBar button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#scaleBar button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); scaleCtx.build(b.dataset.m);
+}));
+
+/* ---------- Scene 7: reliability (fault tolerance + redundancy) ---------- */
+const relState=[true,true,true];
+function buildRel(ctx){
+  const {scene}=ctx; const r=newRoot(ctx);
+  ctx.cam.radius=15; ctx.cam.beta=1.15;
+  const cl=V3(-6,0,0), lb=V3(-2.5,0,0);
+  box(scene,r,cl,[1.3,1,1.3],PAL.gray,1,"Clients");
+  box(scene,r,lb,[1.6,1,1.6],PAL.orange,1,"Load balancer");
+  link(scene,r,cl,lb); pulse(ctx,r,[cl,lb],"#1d1d1f",0.9);
+  let k=0;
+  [2.6,0,-2.6].forEach((z,i)=>{
+    const s=V3(3,0,z), up=relState[i];
+    box(scene,r,s,[1.5,1,1.5],up?PAL.green:PAL.pink,up?1:0.9,up?"Server "+(i+1):"Server "+(i+1)+" down");
+    link(scene,r,lb,s,up?"#c7c7cc":"#ffb3c1");
+    if(up){pulse(ctx,r,[lb,s],"#0071e3",0.5,(k++)*0.5);}
+  });
+  const n=relState.filter(Boolean).length;
+  document.getElementById("relCap").innerHTML = n===3
+    ? "<b>Redundancy in action.</b> Three identical servers sit behind a load balancer. All are healthy."
+    : n>0
+      ? "<b>Fault tolerance.</b> "+(3-n)+" server(s) failed, yet the system keeps serving requests through the remaining redundant servers. Failures happened; service continued."
+      : "<b>No redundancy left.</b> With every server down, service stops. Redundancy helps only while at least one working copy remains.";
+}
+const relCtx=makeScene("c7",ctx=>{buildRel(ctx);spin(ctx,0.05);});
+document.getElementById("failBtn").addEventListener("click",()=>{
+  const i=relState.findIndex(x=>x); if(i>=0){relState[i]=false;} buildRel(relCtx);
+});
+document.getElementById("healBtn").addEventListener("click",()=>{
+  relState.fill(true); buildRel(relCtx);
+});
+
+/* ====================== BATCH 3 SCENES ====================== */
+function wireBar(barId,ctxGetter,attr="m"){
+  document.querySelectorAll("#"+barId+" button").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll("#"+barId+" button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); ctxGetter().build(b.dataset[attr]);
+  }));
+}
+function later(ctx,id,ms,fn){ setTimeout(()=>{ if(ctx.buildId===id) fn(); },ms); }
+
+/* ---------- Scene 8: REST / HTTP methods ---------- */
+const REST_TEXT={
+  get:"<b>GET</b> retrieves data. The client asks; the server returns a representation of the resource and does not change it.",
+  post:"<b>POST</b> creates a new resource on the server. Watch a new item appear in the collection.",
+  del:"<b>DELETE</b> removes a resource. The item disappears from the collection."
+};
+function buildRest(ctx,m){
+  const {scene}=ctx; const r=newRoot(ctx); const id=(ctx.buildId=(ctx.buildId||0)+1);
+  ctx.cam.radius=15; ctx.cam.beta=1.15;
+  const cl=V3(-5.5,0,0), sv=V3(-1.5,0,0);
+  box(scene,r,cl,[1.5,1.1,1.5],PAL.blue,1,"Client"); box(scene,r,sv,[1.5,1.1,1.5],PAL.gray,1,"API server");
+  link(scene,r,cl,sv);
+  label(scene,"/items",V3(4,2.1,0),r,2.4,56,"#6e6e73");
+  box(scene,r,V3(4,-0.3,0),[4.6,0.2,2.2],"#d1d1d6",1);
+  const cols=[PAL.purple,PAL.orange,PAL.green];
+  const slots=[V3(2.6,0.3,0),V3(4,0.3,0),V3(5.4,0.3,0)];
+  const items=slots.map((p,i)=>box(scene,r,p,[1,0.8,1],cols[i],1));
+  link(scene,r,sv,V3(2.4,0,0));
+  const verbLabel=m==="get"?"GET /items/2":m==="post"?"POST /items":"DELETE /items/2";
+  label(scene,verbLabel,V3(-3.5,1.4,0),r,3.4,56,PAL.blue);
+  if(m==="get"){
+    pulse(ctx,r,[cl,sv,V3(4,0,0)],"#0071e3",0.5,0);
+    const back=pulse(ctx,r,[V3(4,0,0),sv,cl],"#34c759",0.5,2.2);
+    label(scene,"200 OK + data",V3(-3.5,-1.3,0),r,3.2,50,"#34c759");
+  }
+  if(m==="post"){
+    pulse(ctx,r,[cl,sv,V3(4,0,0)],"#0071e3",0.5,0);
+    later(ctx,id,2400,()=>{
+      const n=box(scene,r,V3(6.8,0.3,0),[1,0.8,1],PAL.pink,1);
+      label(scene,"new",V3(6.8,1.2,0),r,1.4,48,PAL.pink);
+    });
+    label(scene,"201 Created",V3(-3.5,-1.3,0),r,3.2,50,"#34c759");
+  }
+  if(m==="del"){
+    pulse(ctx,r,[cl,sv,V3(4,0,0)],"#ff375f",0.5,0);
+    later(ctx,id,2400,()=>{ items[1].dispose(); });
+    label(scene,"item removed",V3(4,-1.3,0),r,3,50,"#ff375f");
+  }
+  document.getElementById("restCap").innerHTML=REST_TEXT[m];
+}
+const restCtx=makeScene("c8",ctx=>{ctx.build=m=>buildRest(ctx,m);ctx.build("get");spin(ctx,0.05);});
+document.getElementById("restCap").innerHTML=REST_TEXT.get;
+wireBar("restBar",()=>restCtx);
+
+/* ---------- Scene 9: microservices communication ---------- */
+const COMM_TEXT={
+  disc:"<b>Service discovery.</b> Instances register in a registry. A caller asks the registry which instances are available, then calls one directly.",
+  broker:"<b>Message broker</b> (e.g. Apache Kafka). Producers publish to the broker; the broker delivers to consumers, so they never talk directly.",
+  async:"<b>Asynchronous communication.</b> The sender continues without waiting for immediate processing. Compare it with a synchronous sender, which waits for the reply.",
+  queue:"<b>Message queue.</b> Producers and consumers are decoupled. During a burst, messages wait in the queue while the consumer works at its own pace.",
+  breaker:"<b>Circuit breaker.</b> After repeated failures of a remote service, the breaker opens and fails fast. It later lets one probe call through (half-open) to test recovery."
+};
+function buildComm(ctx,m){
+  const {scene}=ctx; const r=newRoot(ctx); const id=(ctx.buildId=(ctx.buildId||0)+1);
+  ctx.cam.radius=15; ctx.cam.beta=1.15;
+  if(m==="disc"){
+    const reg=V3(0,3,0); box(scene,r,reg,[2,0.9,1.6],PAL.orange,1,"Service registry");
+    const caller=V3(-5,-0.5,0); box(scene,r,caller,[1.5,1,1.5],PAL.blue,1,"Caller");
+    [[2.5,-2.4],[2.5,0],[2.5,2.4]].forEach(([x,z],i)=>{
+      const p=V3(4,-0.5,z); box(scene,r,p,[1.4,1,1.4],PAL.green,1,"Instance "+(i+1));
+      link(scene,r,p,reg,"#e5e5ea");
+      pulse(ctx,r,[p,reg],"#34c759",0.35,i*0.4);
+    });
+    link(scene,r,caller,reg,"#d1d1d6");
+    pulse(ctx,r,[caller,reg,caller],"#ff9f0a",0.45,0);
+    pulse(ctx,r,[caller,V3(4,-0.5,0)],"#0071e3",0.45,2.4);
+    label(scene,"1 register",V3(2.4,1.9,2.4),r,2.2,46,"#6e6e73");
+    label(scene,"2 lookup",V3(-2.8,1.9,0),r,2.2,46,"#6e6e73");
+    label(scene,"3 call",V3(-0.5,-1.6,0),r,1.8,46,"#6e6e73");
+  }
+  if(m==="broker"){
+    const br=cyl(scene,r,V3(0,0,0),1.8,3.4,PAL.orange); br.rotation.z=Math.PI/2;
+    label(scene,"Message broker",V3(0,1.5,0),r,3,56);
+    [[-1.8],[1.8]].forEach(([z],i)=>{
+      const p=V3(-5.5,0,z); box(scene,r,p,[1.4,1,1.4],PAL.blue,1,"Producer "+(i+1));
+      link(scene,r,p,V3(-1.8,0,0)); pulse(ctx,r,[p,V3(0,0,0)],"#1d1d1f",0.5,i*0.5);
+      const c=V3(5.5,0,z); box(scene,r,c,[1.4,1,1.4],PAL.green,1,"Consumer "+(i+1));
+      link(scene,r,V3(1.8,0,0),c); pulse(ctx,r,[V3(0,0,0),c],"#ff375f",0.5,1.2+i*0.5);
+    });
+  }
+  if(m==="async"){
+    const top=1.9, bot=-1.9;
+    // synchronous row
+    const s1=box(scene,r,V3(-5,0,top),[1.4,1,1.4],PAL.pink,1,"Sync sender"); label(scene,"waiting...",V3(-5,-1.1,top),r,2.2,48,"#ff375f");
+    box(scene,r,V3(4,0,top),[1.4,1,1.4],PAL.gray,1,"Service"); link(scene,r,V3(-5,0,top),V3(4,0,top));
+    pulse(ctx,r,[V3(-5,0,top),V3(4,0,top),V3(-5,0,top)],"#ff375f",0.3,0);
+    // asynchronous row
+    box(scene,r,V3(-5,0,bot),[1.4,1,1.4],PAL.green,1,"Async sender"); label(scene,"keeps working",V3(-5,-1.1,bot),r,2.6,48,"#34c759");
+    box(scene,r,V3(4,0,bot),[1.4,1,1.4],PAL.gray,1,"Service"); link(scene,r,V3(-5,0,bot),V3(4,0,bot));
+    pulse(ctx,r,[V3(-5,0,bot),V3(4,0,bot)],"#34c759",0.3,0);
+    pulse(ctx,r,[V3(-5,0,bot),V3(4,0,bot)],"#34c759",0.3,0.5);
+    pulse(ctx,r,[V3(-5,0,bot),V3(4,0,bot)],"#34c759",0.3,1);
+    ctx.cam.radius=16;
+  }
+  if(m==="queue"){
+    const pr=V3(-6,0,0), qu=V3(0,0,0), co=V3(6,0,0);
+    box(scene,r,pr,[1.4,1,1.4],PAL.blue,1,"Producers"); box(scene,r,co,[1.4,1,1.4],PAL.green,1,"Consumer");
+    label(scene,"Queue",V3(0,1.5,0),r,2,56);
+    box(scene,r,qu,[4.2,0.7,1.6],"#d1d1d6",1);
+    for(let i=0;i<5;i++){box(scene,r,V3(-1.6+i*0.8,0.65,0),[0.55,0.5,0.55],PAL.orange,1);}
+    link(scene,r,pr,V3(-2.4,0,0)); link(scene,r,V3(2.4,0,0),co);
+    for(let i=0;i<6;i++) pulse(ctx,r,[pr,V3(-2.4,0,0)],"#0071e3",1.4,i*0.18);
+    pulse(ctx,r,[V3(2.4,0,0),co],"#34c759",0.35,0);
+    label(scene,"burst in",V3(-4.2,1.1,0),r,2,46,"#0071e3");
+    label(scene,"steady out",V3(4.2,1.1,0),r,2.4,46,"#34c759");
+  }
+  if(m==="breaker"){
+    const a=V3(-5.5,0,0), br=V3(0,0,0), b=V3(5.5,0,0);
+    box(scene,r,a,[1.5,1,1.5],PAL.blue,1,"Service A");
+    const bBox=box(scene,r,b,[1.5,1,1.5],PAL.pink,1,"Service B (failing)");
+    const brBox=box(scene,r,br,[1.1,1.6,1.1],PAL.green,1);
+    link(scene,r,a,br); link(scene,r,br,b);
+    const labs={
+      closed:label(scene,"CLOSED: calls pass, failures counted",V3(0,2.4,0),r,5.8,46,"#34c759"),
+      open:label(scene,"OPEN: fail fast, no calls",V3(0,2.4,0),r,5.8,46,"#ff375f"),
+      half:label(scene,"HALF-OPEN: one probe call",V3(0,2.4,0),r,5.8,46,"#ff9f0a")
+    };
+    const pClosed=pulse(ctx,r,[a,b,br,a],"#ff375f",0.5,0);
+    const pOpen=pulse(ctx,r,[a,V3(-0.8,0,0),a],"#8e8e93",1,0);
+    const pHalf=pulse(ctx,r,[a,b,a],"#ff9f0a",0.5,0);
+    let t=0;
+    const o=scene.onBeforeRenderObservable.add(()=>{
+      if(ctx.buildId!==id){scene.onBeforeRenderObservable.remove(o);return;}
+      t+=ctx.engine.getDeltaTime()/1000; const ph=t%9;
+      const st=ph<3?"closed":(ph<6?"open":"half");
+      brBox.material.diffuseColor=C3(st==="closed"?PAL.green:(st==="open"?PAL.pink:PAL.orange));
+      labs.closed.setEnabled(st==="closed"); labs.open.setEnabled(st==="open"); labs.half.setEnabled(st==="half");
+      pClosed.setEnabled(st==="closed"); pOpen.setEnabled(st==="open"); pHalf.setEnabled(st==="half");
+    });
+  }
+  document.getElementById("commCap").innerHTML=COMM_TEXT[m];
+}
+const commCtx=makeScene("c9",ctx=>{ctx.build=m=>buildComm(ctx,m);ctx.build("disc");spin(ctx,0.05);});
+document.getElementById("commCap").innerHTML=COMM_TEXT.disc;
+wireBar("commBar",()=>commCtx);
+
+/* ---------- Scene 10: authentication vs authorization ---------- */
+const SEC_TEXT={
+  admin:"<b>Authenticated admin.</b> Identity verified at the first gate (authentication). The permission check (authorization) allows both resources.",
+  user:"<b>Authenticated regular user.</b> Identity is verified, but authorization permits only their own profile. The admin panel request is refused (HTTP 403).",
+  anon:"<b>Unauthenticated visitor.</b> Identity cannot be verified, so the request is stopped at the first gate (HTTP 401) and never reaches authorization."
+};
+function buildSec(ctx,m){
+  const {scene}=ctx; const r=newRoot(ctx);
+  ctx.cam.radius=16; ctx.cam.beta=1.15;
+  const us=V3(-7,0,0), g1=V3(-3.2,0,0), g2=V3(0.8,0,0);
+  const ad=V3(5.5,0,2.4), pf=V3(5.5,0,-2.4);
+  box(scene,r,us,[1.3,1.1,1.3],m==="anon"?PAL.gray:PAL.blue,1,m==="admin"?"Admin":(m==="user"?"User":"Visitor"));
+  box(scene,r,g1,[0.4,2.2,3.6],PAL.orange,0.85); label(scene,"Authentication: who you are",V3(-3.2,2.1,0),r,4.6,44);
+  box(scene,r,g2,[0.4,2.2,3.6],PAL.purple,0.85); label(scene,"Authorization: what you may do",V3(0.8,2.1,0),r,4.8,44);
+  box(scene,r,ad,[1.6,1.1,1.6],PAL.teal,1,"Admin panel"); box(scene,r,pf,[1.6,1.1,1.6],PAL.green,1,"My profile");
+  link(scene,r,us,g1,"#e5e5ea"); link(scene,r,g1,g2,"#e5e5ea"); link(scene,r,g2,ad,"#e5e5ea"); link(scene,r,g2,pf,"#e5e5ea");
+  const stop1=V3(-3.8,0,0), stop2=V3(0.2,0,0);
+  if(m==="anon"){
+    pulse(ctx,r,[us,stop1,us],"#ff375f",0.5,0);
+    label(scene,"401: not authenticated",V3(-3.2,-1.8,0),r,4,46,"#ff375f");
+  }else{
+    pulse(ctx,r,[us,g1,g2,pf],"#34c759",0.4,0);
+    if(m==="admin"){ pulse(ctx,r,[us,g1,g2,ad],"#34c759",0.4,0.8); }
+    else{ pulse(ctx,r,[us,g1,stop2,g1,us],"#ff375f",0.4,0.8); label(scene,"403: not permitted",V3(0.8,-1.8,0),r,3.6,46,"#ff375f"); }
+  }
+  document.getElementById("secCap").innerHTML=SEC_TEXT[m];
+}
+const secCtx=makeScene("c10",ctx=>{ctx.build=m=>buildSec(ctx,m);ctx.build("admin");spin(ctx,0.05);});
+document.getElementById("secCap").innerHTML=SEC_TEXT.admin;
+wireBar("secBar",()=>secCtx);
+</script>
+</body>
+</html>
