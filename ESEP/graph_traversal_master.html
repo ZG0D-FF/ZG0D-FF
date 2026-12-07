@@ -164,7 +164,7 @@
 </div></nav>
 
 <header>
-  <small>UEM KOLKATA · ESEP501 MODULE 1 · DSA · COMPLETE (ALL 4 BATCHES · 61 MCQS)</small>
+  <small>UEM KOLKATA · ESEP501 MODULE 1 · DSA · COMPLETE (ALL 4 BATCHES · 67 MCQS)</small>
   <h1>Graph Traversal &amp;<br>Algorithms Master</h1>
   <p>Interactive 3D step-by-step Graph Lab paired with lucid intuition, readable 4-language exam code (C, C++, Python, Java), and line-level MCQ drills.</p>
 </header>
@@ -1473,6 +1473,38 @@ public class MultiSourceBFS {
 
   <div class="tip"><b>Non-Uniqueness &amp; Exam-Ready Definition:</b> Topological sorting is a linear ordering of a DAG's vertices where every edge <code>u → v</code> places <code>u</code> before <code>v</code>. Whenever multiple vertices have in-degree 0 simultaneously, more than one valid order exists (e.g., <code>5→4→2→3→1→0</code> and <code>4→5→2→0→3→1</code>).</div>
 
+  <h3>Method 1 Deep Dive: Discovery Time vs. Finishing Time (DFS Topological Sort)</h3>
+  <p>Why does DFS push vertex <code>u</code> onto the stack <b>AFTER</b> visiting all neighbours? Trace a simple dependency chain <code>A → B → C</code> starting at <code>A</code>:</p>
+  <ul>
+    <li><b>Discovery Order (when DFS enters):</b> <code>A → B → C</code> (<code>A</code> entered first, <code>C</code> entered last).</li>
+    <li><b>Finishing Order (when all descendants finish &amp; call returns):</b> <code>C → B → A</code> (<code>C</code> finishes first → pushed <code>[C]</code>, then <code>B</code> → <code>[C, B]</code>, then <code>A</code> → <code>[C, B, A]</code>).</li>
+    <li><b>Reverse the Finishing Stack:</b> <code>A → B → C</code>! Because for any edge <code>u → v</code> in a DAG, <code>v</code> finishes before <code>u</code>, reversing finishing order puts every prerequisite <code>u</code> before <code>v</code>.</li>
+  </ul>
+
+  <div class="warn"><b>Placement Trap:</b> Moving <code>stack.append(u)</code> <i>before</i> the neighbour loop records pre-order <code>[A, B, C]</code>; reversing it gives <code>[C, B, A]</code> — completely backwards! Also remember: simple <code>visited[V]</code> boolean DFS <b>does NOT detect cycles</b>; you need 3-colour DFS (White/Grey/Black) to flag a back edge to a Grey ancestor.</div>
+
+  <h3>Full 6-Step DFS Topological Sort Dry-Run (Notes DAG: <code>5→2, 5→0, 4→0, 4→1, 2→3, 3→1</code>)</h3>
+  <table>
+    <tr><th>Outer Loop Vertex</th><th>DFS Exploration &amp; Finishing Action</th><th>Stack (Bottom → Top)</th></tr>
+    <tr><td><code>u = 0</code></td><td>No outgoing neighbours → finishes immediately</td><td><code>[0]</code></td></tr>
+    <tr><td><code>u = 1</code></td><td>No outgoing neighbours → finishes immediately</td><td><code>[0, 1]</code></td></tr>
+    <tr><td><code>u = 2</code></td><td>Visits <code>3</code> (<code>1</code> already visited) → <code>3</code> finishes first, then <code>2</code></td><td><code>[0, 1, 3, 2]</code></td></tr>
+    <tr><td><code>u = 3</code></td><td>Already visited → skipped</td><td><code>[0, 1, 3, 2]</code></td></tr>
+    <tr><td><code>u = 4</code></td><td>Neighbours <code>0, 1</code> already visited → <code>4</code> finishes</td><td><code>[0, 1, 3, 2, 4]</code></td></tr>
+    <tr><td><code>u = 5</code></td><td>Neighbours <code>2, 0</code> already visited → <code>5</code> finishes</td><td><code>[0, 1, 3, 2, 4, 5]</code></td></tr>
+  </table>
+  <p><b>Reverse stack (<code>stack[::-1]</code>):</b> <b><code>5 → 4 → 2 → 3 → 1 → 0</code></b> — every edge <code>u → v</code> has <code>u</code> before <code>v</code>! (<code>O(V + E)</code> time, <code>O(V)</code> space.)</p>
+
+  <table class="command-breakdown">
+    <thead><tr><th>Code Line (Python DFS Topo)</th><th>Why the Programmer Wrote It</th></tr></thead>
+    <tbody>
+      <tr><td><code>if not visited[v]: dfs(v)</code></td><td>Explores all deeper dependencies first; caller pauses on the Call Stack until <code>v</code> finishes.</td></tr>
+      <tr><td><code>stack.append(u)</code></td><td><b>Postorder insertion:</b> runs <i>outside</i> the loop only after all descendants of <code>u</code> finish.</td></tr>
+      <tr><td><code>for u in range(V): if not visited[u]: dfs(u)</code></td><td>Outer loop guarantees disconnected DAG components are all visited.</td></tr>
+      <tr><td><code>return stack[::-1]</code></td><td>Reverses finishing order so prerequisites appear before dependents.</td></tr>
+    </tbody>
+  </table>
+
   <h3>Readable Exam Code — Topological Sort (Both DFS &amp; Kahn's)</h3>
   <div class="code-box" data-code-group="topo">
     <div class="code-bar">
@@ -1637,9 +1669,9 @@ public class TopoSort {
 }</pre>
   </div>
 
-  <!-- TOPO SORT MCQ DRILL (7 Qs) -->
+  <!-- TOPO SORT MCQ DRILL (9 Qs) -->
   <div class="mcq-wrap">
-    <h3>Topological Sort Practice Drill (7 Exam &amp; Code-Line MCQs)</h3>
+    <h3>Topological Sort Practice Drill (9 Exam &amp; Code-Line MCQs)</h3>
     <div class="mcq-grid">
       <div class="mcq" data-ans="1">
         <div class="mcq-meta"><span>Topo Sort · Q1 · Code-Line Trap</span><span>DFS Finish Order</span></div>
@@ -1724,6 +1756,30 @@ public class TopoSort {
         </div>
         <div class="mcq-exp"><b>Correct: A.</b> Processing <code>B</code> and <code>C</code> decrements <code>indegree[A]</code> from 3 → 2 → 1. <code>A</code> cannot enter the queue until <code>D</code> also finishes and drops <code>indegree[A]</code> to <b>0</b>.</div>
       </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Topo Sort · Q8 · DFS Timing</span><span>Postorder Rule</span></div>
+        <p class="q">On dependency chain <code>A → B → C</code> starting DFS at <code>A</code>, when should <code>stack.append(A)</code> execute?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Immediately upon entering <code>A</code>.</button>
+          <button data-i="1">B. Only after DFS finishes exploring <code>B</code> and <code>C</code> and returns to <code>A</code>.</button>
+          <button data-i="2">C. Every time <code>A</code> checks a neighbour.</button>
+          <button data-i="3">D. Before marking <code>A</code> visited.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> <code>C</code> finishes first, then <code>B</code>, then <code>A</code> (<code>stack = [C, B, A]</code>). Reversing gives <code>[A, B, C]</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Topo Sort · Q9 · Cycle Safety Trap</span><span>DFS vs Kahn's</span></div>
+        <p class="q">If you run plain boolean-<code>visited</code> DFS Topological Sort on a graph with a cycle <code>A → B → C → A</code>, what happens?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. It automatically raises a cycle error like Kahn's <code>len(order) != V</code>.</button>
+          <button data-i="1">B. It enters infinite recursion and crashes.</button>
+          <button data-i="2">C. It avoids infinite recursion using <code>visited[]</code>, yet still returns an invalid ordering — you need 3-colour (Grey) checking to detect the cycle.</button>
+          <button data-i="3">D. It returns an empty list.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> A single <code>visited</code> boolean cannot tell apart a finished (Black) node from an active ancestor (Grey), so cycle detection requires 3-colour DFS or Kahn's algorithm.</div>
+      </div>
     </div>
   </div>
 </section>
@@ -1738,12 +1794,42 @@ public class TopoSort {
     <button class="lab-btn" onclick="jumpToLab('dij')">▶ Load Dijkstra in 3D Lab</button>
   </div>
 
-  <p><b>Core Intuition:</b> Dijkstra generalizes BFS to <b>weighted graphs with non-negative edge weights</b>. Instead of a plain FIFO queue, it always locks in (finalizes) the unvisited vertex with the <b>smallest tentative distance</b>, then <b>relaxes</b> all of its outgoing edges:</p>
-  <div class="tip"><b>Relaxation Rule:</b> <code>if dist[u] + weight(u, v) &lt; dist[v] → dist[v] = dist[u] + weight(u, v)</code>.<br>
-  <b>Why negative weights break Dijkstra:</b> Once vertex <code>u</code> is finalized, Dijkstra assumes no future detour can ever beat <code>dist[u]</code> (since remaining weights are ≥ 0). A negative edge later in the graph can violate that guarantee, and Dijkstra never revisits finalized vertices.</div>
+  <p><b>Core Intuition (From Zero):</b> Why isn't ordinary BFS enough for weighted graphs? Suppose direct route <code>S → D</code> has 1 edge of cost <b>10</b>, while <code>S → A → B → D</code> has 3 edges of cost <code>1 + 1 + 1 = 3</code>. BFS counts <i>edges</i> (picks cost 10 first), whereas <b>Dijkstra</b> minimizes <b>total edge weight</b> using a <b>Priority Queue (Min-Heap)</b>.</p>
+
+  <div class="tip"><b>Priority Queue vs. Queue &amp; Relaxation:</b><br>
+  · <b>Queue (BFS):</b> FIFO (<code>popleft()</code>) — oldest discovered vertex leaves first.<br>
+  · <b>Priority Queue (Dijkstra):</b> Min-Heap (<code>heappop()</code>) — <b>smallest known distance</b> leaves first (<code>O(log V)</code>).<br>
+  · <b>Relaxation Rule:</b> Can I reach <code>v</code> more cheaply via <code>u</code>? If <code>dist[u] + w &lt; dist[v]</code> → set <code>dist[v] = dist[u] + w</code>. (Example: <code>dist[A]=4, w(A,B)=3</code> → candidate <code>7 &lt; old 10</code> → update <code>dist[B] = 7</code>!)</div>
+
+  <div class="warn"><b>Why Negative Weights Break Dijkstra (Greedy Assumption):</b> Suppose <code>S → A = 2</code>, <code>S → B = 5</code>, and <code>B → A = -10</code>. Dijkstra pops <code>A</code> (cost 2) first and treats it as final — missing <code>S → B → A</code> with total cost <code>5 + (-10) = -5</code>! Use <b>Bellman–Ford</b> whenever negative weights exist.</div>
+
+  <h3>Full 7-Step Min-Heap Dry-Run (Watch Stale Entries Get Skipped!)</h3>
+  <p>Weighted graph: <code>0↔1 (4), 0↔2 (1), 1↔2 (2), 1↔3 (1), 2↔3 (5), 3↔4 (3)</code>. Start <code>src = 0</code>, <code>dist = [0, ∞, ∞, ∞, ∞]</code>, <code>pq = [(0, 0)]</code>.</p>
+  <table>
+    <tr><th>Step</th><th>Popped <code>(d, u)</code></th><th>Relaxations &amp; Heap Updates</th><th><code>dist[]</code> After Step</th></tr>
+    <tr><td>1</td><td><code>(0, 0)</code></td><td><code>0→1: 4</code>, <code>0→2: 1</code> → push <code>(1,2), (4,1)</code></td><td><code>[0, 4, 1, ∞, ∞]</code></td></tr>
+    <tr><td>2</td><td><code>(1, 2)</code></td><td><code>2→1: 1+2=3 &lt; 4</code> (update!), <code>2→3: 1+5=6</code> → push <code>(3,1), (6,3)</code></td><td><code>[0, 3, 1, 6, ∞]</code></td></tr>
+    <tr><td>3</td><td><code>(3, 1)</code></td><td><code>1→3: 3+1=4 &lt; 6</code> (update!) → push <code>(4,3)</code></td><td><code>[0, 3, 1, 4, ∞]</code></td></tr>
+    <tr><td>4</td><td><code>(4, 1)</code></td><td><b>Stale entry!</b> <code>d=4 &gt; dist[1]=3</code> → <code>continue</code> (skip!)</td><td><code>[0, 3, 1, 4, ∞]</code></td></tr>
+    <tr><td>5</td><td><code>(4, 3)</code></td><td><code>3→4: 4+3=7 &lt; ∞</code> → push <code>(7,4)</code></td><td><code>[0, 3, 1, 4, 7]</code></td></tr>
+    <tr><td>6</td><td><code>(6, 3)</code></td><td><b>Stale entry!</b> <code>d=6 &gt; dist[3]=4</code> → <code>continue</code> (skip!)</td><td><code>[0, 3, 1, 4, 7]</code></td></tr>
+    <tr><td>7</td><td><code>(7, 4)</code></td><td>Neighbour <code>3</code> already <code>4 &lt; 10</code> → heap empty → done!</td><td><b><code>[0, 3, 1, 4, 7]</code></b></td></tr>
+  </table>
+
+  <h3>Line-by-Line Min-Heap Dijkstra Breakdown</h3>
+  <table class="command-breakdown">
+    <thead><tr><th>Code Line (Python)</th><th>Why the Programmer Wrote It</th></tr></thead>
+    <tbody>
+      <tr><td><code>dist = [INF] * len(adj); dist[src] = 0</code></td><td>Unknown routes start at <code>∞</code>; source-to-self costs <code>0</code>.</td></tr>
+      <tr><td><code>pq = [(0, src)]</code></td><td>Stores <code>(distance, vertex)</code> tuples so Python's min-heap compares distance first.</td></tr>
+      <tr><td><code>d, u = heapq.heappop(pq)</code></td><td>Greedy pick: extracts the waiting vertex with smallest known distance.</td></tr>
+      <tr><td><code>if d &gt; dist[u]: continue</code></td><td><b>Stale-entry filter:</b> <code>heapq</code> cannot delete old entries like <code>(4,1)</code> or <code>(6,3)</code>, so we skip outdated copies when popped.</td></tr>
+      <tr><td><code>if dist[u] + w &lt; dist[v]: dist[v] = dist[u] + w; heappush(...)</code></td><td><b>Relaxation:</b> updates shorter path via <code>u</code> and pushes the improved priority into the heap.</td></tr>
+    </tbody>
+  </table>
 
   <ul>
-    <li><b>Complexity:</b> <code>O(V²)</code> with array selection + adjacency matrix (great for dense/small graphs) · <code>O((V + E) log V)</code> with a min-heap (priority queue) + adjacency list (great for sparse graphs).</li>
+    <li><b>Complexity:</b> <code>O(V²)</code> with array selection + adjacency matrix (dense graphs) · <b><code>O((V + E) log V)</code></b> conventionally with binary min-heap + adjacency list (lazy-duplicate heap holds up to <code>O(E)</code> entries → <code>O((V + E) log E)</code>, space <code>O(V + E)</code>).</li>
   </ul>
 
   <h3>Readable Exam Code — Dijkstra (C Array + C++/Python/Java Min-Heap)</h3>
@@ -1878,9 +1964,9 @@ public class DijkstraAlgo {
 }</pre>
   </div>
 
-  <!-- DIJKSTRA MCQ DRILL (4 Qs) -->
+  <!-- DIJKSTRA MCQ DRILL (6 Qs) -->
   <div class="mcq-wrap">
-    <h3>Dijkstra Practice Drill (4 Exam &amp; Code-Line MCQs)</h3>
+    <h3>Dijkstra Practice Drill (6 Exam &amp; Code-Line MCQs)</h3>
     <div class="mcq-grid">
       <div class="mcq" data-ans="2">
         <div class="mcq-meta"><span>Dijkstra · Q1 · Limitation</span><span>Core Trap</span></div>
@@ -1929,6 +2015,30 @@ public class DijkstraAlgo {
         </div>
         <div class="mcq-exp"><b>Correct: D.</b> Linear scan for min vertex takes <code>O(V²)</code>; binary min-heap with adjacency list takes <code>O((V + E) log V)</code>.</div>
       </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Dijkstra · Q5 · Priority Queue</span><span>Greedy Pick</span></div>
+        <p class="q">A Min Priority Queue holds <code>(8, A)</code>, <code>(3, B)</code>, and <code>(6, C)</code>. Which vertex does Dijkstra extract first?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>A</code>, because it has the largest distance.</button>
+          <button data-i="1">B. <code>B</code>, because its distance (3) is smallest.</button>
+          <button data-i="2">C. <code>C</code>, because it sits in the middle.</button>
+          <button data-i="3">D. <code>A</code>, because it entered first (FIFO).</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> Unlike a FIFO Queue, a Min-Heap always extracts the smallest priority first — <code>B (3)</code> before <code>C (6)</code> and <code>A (8)</code>.</div>
+      </div>
+
+      <div class="mcq" data-ans="0">
+        <div class="mcq-meta"><span>Dijkstra · Q6 · Relaxation Trace</span><span>Dry-Run</span></div>
+        <p class="q">Currently <code>dist[A] = 4</code>, <code>dist[B] = 10</code>, and directed edge <code>A → B</code> has weight <code>3</code>. After relaxing <code>A → B</code>, what is <code>dist[B]</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. <code>7</code> (since <code>4 + 3 = 7 &lt; 10</code>)</button>
+          <button data-i="1">B. <code>10</code> (unchanged)</button>
+          <button data-i="2">C. <code>3</code> (only the edge weight)</button>
+          <button data-i="3">D. <code>14</code></button>
+        </div>
+        <div class="mcq-exp"><b>Correct: A.</b> Candidate path via <code>A</code> costs <code>dist[A] + w = 4 + 3 = 7</code>, which improves on <code>10</code>, so <code>dist[B]</code> updates to <code>7</code>.</div>
+      </div>
     </div>
   </div>
 </section>
@@ -1943,11 +2053,44 @@ public class DijkstraAlgo {
     <button class="lab-btn" onclick="jumpToLab('bf')">▶ Load Bellman–Ford in 3D Lab</button>
   </div>
 
-  <p><b>Core Intuition:</b> Instead of greedily locking vertices, Bellman–Ford relaxes <b>every edge <code>E</code></b> across <b><code>V - 1</code> full rounds</b>. Because the longest possible simple shortest path in a graph of <code>V</code> vertices contains at most <code>V - 1</code> edges, after round <code>k</code> every shortest path using ≤ <code>k</code> edges is guaranteed exact. Then one bonus <b><code>V</code>-th round</b> checks every edge: if <b>any</b> distance still improves, a <b>negative-weight cycle</b> exists!</p>
+  <p><b>Core Intuition (From Zero):</b> Why do negative weights break Dijkstra? Suppose <code>A → B = +5</code> adds 5 to cost, whereas <code>A → B = -5</code> (a credit/rebate/profit) <b>subtracts 5</b>. If Route A costs <code>8</code> and Route B starts at <code>12</code> then hits a <code>-10</code> edge (<code>12 - 10 = 2</code>), Dijkstra's greedy pick locks Route A first and misses Route B! <b>Bellman–Ford</b> drops the Priority Queue and systematically relaxes <b>ALL <code>E</code> edges</b> across <b><code>V - 1</code> passes</b>.</p>
 
-  <ul>
-    <li><b>Complexity:</b> <code>O(V × E)</code> time, <code>O(V)</code> space. Slower than Dijkstra, but strictly more general (handles negative weights + detects negative cycles).</li>
-  </ul>
+  <div class="tip"><b>Why Exactly <code>V - 1</code> Passes + 1 Extra <code>V</code>-th Pass?</b><br>
+  · <b>Why repeat passes?</b> If edges appear in an inconvenient order (e.g., <code>2 → 1</code> appears before <code>0 → 2</code>), Pass 1 cannot relax <code>2 → 1</code> yet because <code>dist[2]</code> is still <code>∞</code>. Pass 2 lets newly discovered distances propagate.<br>
+  · <b>Why <code>V - 1</code> passes?</b> A shortest path with no cycle visits at most <code>V</code> vertices, so it has at most <b><code>V - 1</code> edges</b> (4 vertices → max 3 edges → 3 passes).<br>
+  · <b>Why the <code>V</code>-th pass?</b> If cycle <code>A→B=-4, B→C=2, C→A=1</code> has total weight <code>-1</code>, looping around it drops cost forever (<code>0, -1, -2, -3...</code>). Any edge still relaxable in Pass <code>V</code> proves a <b>source-reachable negative-weight cycle</b>! (Disconnected negative cycles are ignored when <code>dist[u] != INF</code>.)</div>
+
+  <h3>Full 3-Pass + V-th-Pass Dry-Run (Edge List in Inconvenient Order)</h3>
+  <p>Directed graph (<code>V = 4, src = 0</code>): <code>edges = [(2,1,-10), (1,3,3), (0,2,5), (0,1,4), (2,3,8)]</code>. Initial 1D distance array: <code>dist = [0, ∞, ∞, ∞]</code>. (Notice Bellman–Ford uses a <b>1D <code>dist[]</code> vector + Edge List</b>, NOT a 2D matrix!)</p>
+  <table>
+    <tr><th>Pass</th><th>Edge-by-Edge Trace</th><th><code>dist[]</code> After Pass</th></tr>
+    <tr><td><b>Start</b></td><td>Source <code>0</code> set to <code>0</code>; rest unreachable</td><td><code>[0, ∞, ∞, ∞]</code></td></tr>
+    <tr><td><b>Pass 1</b></td><td><code>2→1</code> skip (<code>dist[2]=∞</code>) · <code>1→3</code> skip · <code>0→2: 5</code> · <code>0→1: 4</code> · <code>2→3: 5+8=13</code></td><td><code>[0, 4, 5, 13]</code></td></tr>
+    <tr><td><b>Pass 2</b></td><td><code>2→1: 5+(-10)=-5 &lt; 4</code> (update!) · <code>1→3: -5+3=-2 &lt; 13</code> (update!) · rest unchanged</td><td><b><code>[0, -5, 5, -2]</code></b></td></tr>
+    <tr><td><b>Pass 3</b></td><td>All 5 edges checked — zero improvements (distances stabilized!)</td><td><code>[0, -5, 5, -2]</code></td></tr>
+    <tr><td><b>Pass 4 (<code>V</code>-th)</b></td><td>Cycle check: no edge satisfies <code>dist[u] + w &lt; dist[v]</code> → <b>No negative cycle</b></td><td>Return <code>[0, -5, 5, -2]</code></td></tr>
+  </table>
+  <div class="warn"><b>Negative Cycle Example:</b> For <code>0→1 (1), 1→2 (-2), 2→1 (-2)</code> (cycle <code>1→2→1</code> sums to <code>-4</code>), distances keep dropping after <code>V - 1 = 2</code> passes; Pass 3 finds <code>dist[u] + w &lt; dist[v]</code> still true and returns <code>None</code>.</div>
+
+  <h3>Line-by-Line Bellman–Ford Breakdown</h3>
+  <table class="command-breakdown">
+    <thead><tr><th>Code Line (Python)</th><th>Why the Programmer Wrote It</th></tr></thead>
+    <tbody>
+      <tr><td><code>for _ in range(V - 1):</code></td><td>Runs <code>V - 1</code> full passes (<code>_</code> ignores unused counter); settles any simple path of up to <code>V - 1</code> edges.</td></tr>
+      <tr><td><code>for u, v, w in edges:</code></td><td>Scans flat Edge List tuples <code>(start, dest, weight)</code> regardless of listing order.</td></tr>
+      <tr><td><code>if dist[u] != INF and dist[u] + w &lt; dist[v]:</code></td><td><b>Two guards:</b> (1) <code>u</code> must already be reachable from <code>src</code>; (2) going via <code>u</code> strictly improves <code>dist[v]</code>.</td></tr>
+      <tr><td><code>for u, v, w in edges: ... return None</code></td><td><b><code>V</code>-th pass check:</b> if any edge still relaxes after <code>V - 1</code> passes, report reachable negative cycle.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dijkstra vs. Bellman–Ford</h3>
+  <table>
+    <tr><th>Feature</th><th>Dijkstra</th><th>Bellman–Ford</th></tr>
+    <tr><td><b>Negative Weights</b></td><td>Fails greedy guarantee</td><td><b>Supported</b></td></tr>
+    <tr><td><b>Structure &amp; Technique</b></td><td>Adjacency List + Min-Heap (Greedy)</td><td>Edge List + 1D <code>dist[]</code> (Repeated Relaxation)</td></tr>
+    <tr><td><b>Negative Cycle Check</b></td><td>No</td><td><b>Yes</b> (<code>V</code>-th pass for reachable cycles)</td></tr>
+    <tr><td><b>Time / Space</b></td><td><code>O((V+E) log V)</code> / <code>O(V+E)</code> lazy heap</td><td><code>O(V × E)</code> / <code>O(V)</code></td></tr>
+  </table>
 
   <h3>Readable Exam Code — Bellman–Ford (All 4 Languages)</h3>
   <div class="code-box" data-code-group="bf">
@@ -2064,9 +2207,9 @@ public class BellmanFordAlgo {
 }</pre>
   </div>
 
-  <!-- BELLMAN-FORD MCQ DRILL (4 Qs) -->
+  <!-- BELLMAN-FORD MCQ DRILL (5 Qs) -->
   <div class="mcq-wrap">
-    <h3>Bellman–Ford Practice Drill (4 Exam &amp; Code-Line MCQs)</h3>
+    <h3>Bellman–Ford Practice Drill (5 Exam &amp; Code-Line MCQs)</h3>
     <div class="mcq-grid">
       <div class="mcq" data-ans="1">
         <div class="mcq-meta"><span>Bellman–Ford · Q1 · Core Proof</span><span>V-1 Rounds</span></div>
@@ -2115,6 +2258,18 @@ public class BellmanFordAlgo {
         </div>
         <div class="mcq-exp"><b>Correct: D.</b> <code>V - 1</code> passes over <code>E</code> edges = <code>O(V × E)</code> time, storing only the <code>dist[V]</code> array = <code>O(V)</code> space.</div>
       </div>
+
+      <div class="mcq" data-ans="2">
+        <div class="mcq-meta"><span>Bellman–Ford · Q5 · 6-Vertex Rule</span><span>Concept Check</span></div>
+        <p class="q">A graph has <code>V = 6</code> vertices. After Bellman–Ford finishes its first <code>V - 1 = 5</code> passes, why does it perform a 6th pass?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. To discover the 6th vertex.</button>
+          <button data-i="1">B. To turn all negative edge weights positive.</button>
+          <button data-i="2">C. To check whether any edge can still be relaxed, proving a reachable negative-weight cycle.</button>
+          <button data-i="3">D. Because every edge must be visited exactly 6 times.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: C.</b> Five passes settle all cycle-free paths across 6 vertices; any further improvement in Pass 6 proves a reachable negative cycle.</div>
+      </div>
     </div>
   </div>
 </section>
@@ -2129,17 +2284,38 @@ public class BellmanFordAlgo {
     <button class="lab-btn" onclick="jumpToLab('fw')">▶ Load Floyd–Warshall in 3D Lab</button>
   </div>
 
-  <p><b>Core Intuition:</b> Dynamic Programming over every vertex <code>k = 0..V-1</code> as an allowed <b>intermediate stopover</b>. For every pair <code>(i, j)</code>, ask: <i>"Is going <code>i → k → j</code> shorter than the best path <code>i → j</code> known so far?"</i></p>
-  <div class="warn"><b>Critical Code Rule:</b> Loop <code>k</code> <b>MUST be the outermost loop</b> (<code>for k → for i → for j</code>). Putting <code>k</code> inside breaks DP subproblem ordering! Also use a safe finite sentinel (<code>INF = 99999</code>) or check <code>dist[i][k] != INF &amp;&amp; dist[k][j] != INF</code> so <code>INF + INF</code> never overflows.</div>
+  <p><b>Core Intuition (From Zero):</b> Dijkstra &amp; Bellman–Ford answer <b>One → Everyone</b> (single-source). <b>Floyd–Warshall</b> answers <b>Everyone ↔ Everyone</b> (All-Pairs Shortest Path) via <b>Dynamic Programming</b>: maintain a <code>V × V</code> <b>Distance Matrix <code>D</code></b> and progressively test each vertex <code>k</code> as an <b>intermediate stopover</b> using:</p>
+  <div class="tip"><b>Central Relaxation Formula:</b> <code>dist[i][j] = min( dist[i][j], dist[i][k] + dist[k][j] )</code><br>
+  · <code>i</code> = starting row (From) · <code>j</code> = destination column (To) · <code>k</code> = allowed intermediate stopover.<br>
+  · Diagonal <code>dist[i][i] = 0</code> (distance to self) · <code>∞</code> = no <i>direct</i> edge yet (NOT permanently unreachable — a path via <code>k</code> can still replace <code>∞</code>!).</div>
 
-  <h3>Choosing the Right Shortest-Path Algorithm</h3>
+  <div class="tip"><b>Exam Matrix Notation Decoded: Why <code>D^(k)</code> Looks Like a Determinant &amp; How Cells Like <code>d[2][1]</code>, <code>d[2][3]</code> Are Calculated!</b><br>
+  University notes draw each stage <code>D^(0), D^(1), ..., D^(V)</code> inside square brackets/bars just like a matrix or determinant — <b>but you NEVER take a determinant (<code>det</code>) or multiply rows by columns!</b> Instead, each entry <code>d<sub>ij</sub></code> (like <code>21</code> = Row 2 → Col 1, or <code>23</code> = Row 2 → Col 3) is updated element-by-element with the <b>Row-<code>k</code> &amp; Column-<code>k</code> Crosshair Rule</b>:<br>
+  1. <b>Copy Free:</b> In step <code>k</code>, <b>Row <code>k</code></b>, <b>Column <code>k</code></b>, and the <b>diagonal (<code>0</code>s)</b> stay unchanged (copy directly from <code>D^(k-1)</code>).<br>
+  2. <b>Compute Every Other Cell <code>(i, j)</code>:</b> Look across Row <code>i</code> to Column <code>k</code> (read <code>D[i][k]</code>), look down Column <code>j</code> from Row <code>k</code> (read <code>D[k][j]</code>), add them, and keep the smaller of <code>old D[i][j]</code> vs. <code>D[i][k] + D[k][j]</code>.<br>
+  <i>Concrete Subscript Example (1-indexed exam table, vertices 1, 2, 3):</i><br>
+  · At <b><code>k = 1</code></b> (via vertex 1), cell <b><code>2-3</code></b> (<code>d<sub>23</sub></code>) = <code>min( d<sub>23</sub>, d<sub>21</sub> + d<sub>13</sub> )</code>. (Row 2→1 + Row 1→3!)<br>
+  · At <b><code>k = 3</code></b> (via vertex 3), cell <b><code>2-1</code></b> (<code>d<sub>21</sub></code>) = <code>min( d<sub>21</sub>, d<sub>23</sub> + d<sub>31</sub> )</code>. (Row 2→3 + Row 3→1!)</div>
+
+  <h3>Full 4-Pass Matrix Dry-Run (<code>V = 4</code>: <code>0→1=5, 0→3=10, 1→2=3, 2→3=1</code>)</h3>
   <table>
-    <tr><th>Scenario</th><th>Best Algorithm</th><th>Time</th></tr>
-    <tr><td>Unweighted graph, single source</td><td><b>BFS</b></td><td><code>O(V + E)</code></td></tr>
-    <tr><td>Weighted, <b>non-negative</b> weights, single source</td><td><b>Dijkstra</b></td><td><code>O((V + E) log V)</code> / <code>O(V²)</code></td></tr>
-    <tr><td>Weighted, <b>may have negative weights</b>, single source</td><td><b>Bellman–Ford</b></td><td><code>O(V × E)</code></td></tr>
-    <tr><td>Detecting a negative-weight cycle</td><td><b>Bellman–Ford</b> (or Floyd–Warshall <code>dist[i][i] &lt; 0</code>)</td><td><code>O(V × E)</code> / <code>O(V³)</code></td></tr>
-    <tr><td><b>All-pairs</b> shortest paths (small/dense graph)</td><td><b>Floyd–Warshall</b></td><td><code>O(V³)</code></td></tr>
+    <tr><th>Stage</th><th>Key Cell Calculations (<code>min(old, via k)</code>)</th><th>Matrix Snapshot (Rows 0..3 × Cols 0..3)</th></tr>
+    <tr><td><b><code>D^(0)</code> Initial</b></td><td>Direct edges only; diagonal = <code>0</code>; missing = <code>∞</code></td><td><code>0:[0,5,∞,10] · 1:[∞,0,3,∞] · 2:[∞,∞,0,1] · 3:[∞,∞,∞,0]</code></td></tr>
+    <tr><td><b><code>k = 0</code> (via 0)</b></td><td>Copy Row 0 &amp; Col 0. All other pairs through 0 add <code>∞</code> → unchanged</td><td><code>0:[0,5,∞,10] · 1:[∞,0,3,∞] · 2:[∞,∞,0,1] · 3:[∞,∞,∞,0]</code></td></tr>
+    <tr><td><b><code>k = 1</code> (via 1)</b></td><td><b><code>d[0][2]</code></b> = <code>min(∞, d[0][1]+d[1][2]) = min(∞, 5+3) = <b>8</b></code></td><td><code>0:[0,5,<b>8</b>,10] · 1:[∞,0,3,∞] · 2:[∞,∞,0,1] · 3:[∞,∞,∞,0]</code></td></tr>
+    <tr><td><b><code>k = 2</code> (via 2)</b></td><td><b><code>d[0][3]</code></b> = <code>min(10, d[0][2]+d[2][3]) = min(10, 8+1) = <b>9</b></code><br><b><code>d[1][3]</code></b> = <code>min(∞, d[1][2]+d[2][3]) = min(∞, 3+1) = <b>4</b></code></td><td><code>0:[0,5,8,<b>9</b>] · 1:[∞,0,3,<b>4</b>] · 2:[∞,∞,0,1] · 3:[∞,∞,∞,0]</code></td></tr>
+    <tr><td><b><code>k = 3</code> (via 3)</b></td><td>Copy Row 3 &amp; Col 3; Col 3 outgoing rows are all <code>∞</code> → final!</td><td><b><code>0:[0,5,8,9] · 1:[∞,0,3,4] · 2:[∞,∞,0,1] · 3:[∞,∞,∞,0]</code></b></td></tr>
+  </table>
+
+  <div class="warn"><b>Critical Code Rule:</b> Loop <code>k</code> <b>MUST be the outermost loop</b> (<code>for k → for i → for j</code>) so subpaths using intermediates <code>0..k-1</code> are already solved (DP!). Also use a safe finite sentinel (<code>INF = 99999</code>) or check <code>dist[i][k] != INF &amp;&amp; dist[k][j] != INF</code> so <code>INF + INF</code> never overflows. After finishing, check diagonal <code>dist[v][v] &lt; 0</code> to detect negative cycles. Complexity: <b><code>O(V³)</code> time</b> (e.g. <code>V=4 → 64</code> ops, <code>V=100 → 10⁶</code> ops), <b><code>O(V²)</code> space</b>.</div>
+
+  <h3>3-Way Shortest Path Comparison &amp; Algorithm Selector</h3>
+  <table>
+    <tr><th>Feature / Scenario</th><th>Algorithm</th><th>Time / Space</th></tr>
+    <tr><td>Unweighted graph, single source</td><td><b>BFS</b></td><td><code>O(V + E)</code> / <code>O(V)</code></td></tr>
+    <tr><td>Weighted, <b>non-negative</b> weights, single source (Greedy + Min-Heap)</td><td><b>Dijkstra</b></td><td><code>O((V + E) log V)</code> / <code>O(V + E)</code></td></tr>
+    <tr><td>Weighted, <b>negative weights</b> + reachable negative-cycle check</td><td><b>Bellman–Ford</b></td><td><code>O(V × E)</code> / <code>O(V)</code></td></tr>
+    <tr><td><b>All-pairs</b> shortest paths + negative weights (diagonal cycle check)</td><td><b>Floyd–Warshall (DP)</b></td><td><code>O(V³)</code> / <code>O(V²)</code></td></tr>
   </table>
 
   <h3>Readable Exam Code — Floyd–Warshall (All 4 Languages)</h3>
@@ -2227,9 +2403,9 @@ void floydWarshall(vector&lt;vector&lt;int&gt;&gt;&amp; dist) {
 }</pre>
   </div>
 
-  <!-- FLOYD-WARSHALL MCQ DRILL (4 Qs) -->
+  <!-- FLOYD-WARSHALL MCQ DRILL (5 Qs) -->
   <div class="mcq-wrap">
-    <h3>Floyd–Warshall &amp; Selector Drill (4 Exam &amp; Code-Line MCQs)</h3>
+    <h3>Floyd–Warshall &amp; Selector Drill (5 Exam &amp; Code-Line MCQs)</h3>
     <div class="mcq-grid">
       <div class="mcq" data-ans="2">
         <div class="mcq-meta"><span>Floyd–Warshall · Q1 · Code-Line Trap</span><span>Loop Order</span></div>
@@ -2277,6 +2453,18 @@ void floydWarshall(vector&lt;vector&lt;int&gt;&gt;&amp; dist) {
           <button data-i="3">D. Dijkstra with a min-heap (<code>O((V + E) log V)</code>)</button>
         </div>
         <div class="mcq-exp"><b>Correct: D.</b> Single-source + positive weights + large sparse graph = Heap-based Dijkstra. Floyd–Warshall (<code>10¹⁵</code> ops) and Bellman–Ford would time out, and plain BFS ignores weights.</div>
+      </div>
+
+      <div class="mcq" data-ans="1">
+        <div class="mcq-meta"><span>Floyd–Warshall · Q5 · Matrix Cell Trace</span><span>Crosshair Rule</span></div>
+        <p class="q">Given <code>dist[0][2] = 12</code>, <code>dist[0][1] = 5</code>, and <code>dist[1][2] = 3</code>, when testing intermediate vertex <code>k = 1</code>, what becomes the new <code>dist[0][2]</code>?</p>
+        <div class="mcq-opts">
+          <button data-i="0">A. Keep <code>12</code>, because direct paths are always preferred.</button>
+          <button data-i="1">B. Update to <code>8</code>, because <code>dist[0][1] + dist[1][2] = 5 + 3 = 8 &lt; 12</code>.</button>
+          <button data-i="2">C. Update to <code>15</code>.</button>
+          <button data-i="3">D. Return <code>-1</code>.</button>
+        </div>
+        <div class="mcq-exp"><b>Correct: B.</b> <code>min(12, 5 + 3) = 8</code> — travelling <code>0 → 1 → 2</code> beats the existing route of <code>12</code>.</div>
       </div>
     </div>
   </div>
@@ -2815,7 +3003,7 @@ public class PrimMST {
 </section>
 
 </main>
-<footer>ESEP-V DSA Master Complete · 3D Graph Lab + 11 Sections + 4-Language Code + 61 Interactive MCQs</footer>
+<footer>ESEP-V DSA Master Complete · 3D Graph Lab + 11 Sections + 4-Language Code + 67 Interactive MCQs</footer>
 
 <script>
 /* ---------- Global Language Sync & Copy ---------- */
