@@ -11639,10 +11639,30 @@
         filePicker.style.display = 'none';
         document.body.appendChild(filePicker);
 
+        const ALLOWED_AUDIO_EXT = /\.(mp3|mp4|m4a|wav|ogg|flac|webm)$/i;
+
+        function isAllowedAudioFile(f) {
+          if (!f || typeof f.name !== 'string') return false;
+          if (f.type && (f.type.startsWith('audio/') || f.type === 'video/mp4')) return true;
+          return ALLOWED_AUDIO_EXT.test(f.name) && (!f.type || f.type === 'application/octet-stream');
+        }
+
+        function sanitizeAudioSrc(src) {
+          if (typeof src !== 'string') return '';
+          if (/^blob:/i.test(src)) return src;
+          if (src.includes('..')) return '';
+          if (/^(\.\/)?Journal\/[^\\]+$/i.test(src)) return src;
+          if (/^https:\/\/media\.githubusercontent\.com\/media\/zg0d-ff\/ZG0D-FF\/main2?\/Journal\/[^\\]+$/i.test(src)) {
+            return src;
+          }
+          return '';
+        }
+
         filePicker.addEventListener('change', (e) => {
           const files = Array.from(e.target.files || []);
           let matched = 0;
           files.forEach((f) => {
+            if (!isAllowedAudioFile(f)) return;
             const blobUrl = URL.createObjectURL(f);
             const matchItem = PLAYLIST.find((p) => p.file.toLowerCase() === f.name.toLowerCase());
             if (matchItem) {
@@ -11866,15 +11886,18 @@
 
           // 1. Direct RAM Blob or cached verified URL
           if (trackCache[trackName]) {
-            try {
-              if (audio.src !== trackCache[trackName]) audio.src = trackCache[trackName];
+            const safeSrc = sanitizeAudioSrc(trackCache[trackName]);
+            if (!safeSrc) {
+              delete trackCache[trackName];
+            } else try {
+              if (audio.src !== safeSrc) audio.src = safeSrc;
               await audio.play();
               if (mySession !== playSessionId) return;
               isPlaying = true;
               dock.classList.add('is-playing');
               btnPlayPause.innerHTML = SVG_PAUSE;
               audioIcon.textContent = 'ılı';
-              btnToggleText.textContent = trackCache[trackName].startsWith('blob:')
+              btnToggleText.textContent = safeSrc.startsWith('blob:')
                 ? 'RAM BLOB'
                 : IS_FILE_PROTOCOL
                   ? 'LOCAL DISK'
